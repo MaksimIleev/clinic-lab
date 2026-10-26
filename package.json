@@ -9,7 +9,8 @@
   "scripts": {
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
-    "db:nuke": "docker compose down -v"
+    "db:nuke": "docker compose down -v",
+    "db:reset": "tsx server/scripts/db-reset.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.9",
