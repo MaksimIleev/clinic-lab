@@ -1,19 +1,78 @@
 # clinic-lab
 
-A disposable study project: a tiny fake clinic app (patients, appointments, SMS reminders, payments) used to practise test automation with AI.
+A disposable study project: a tiny fake clinic app (patients, appointments, SMS reminders, payments) used to practise test automation with AI. This repo holds the Phase 1 backbone — local MySQL, schema with a one-command reset, an Express + TypeScript API, a React (Vite) client and Playwright wiring. Everything else is built in the study sessions.
 
 ## Fake data only
 
 This repo only ever contains fake, generated data. Never add real patient data, work code or work credentials.
+
+`.env.example` holds fake local-only values. `.env` is git-ignored; never commit it.
+
+## Prerequisites
+
+- Node 22 LTS (`.nvmrc`)
+- Docker Desktop (running)
 
 ## Quick start
 
 ```bash
 cp .env.example .env
 npm install
+npx playwright install chromium
 npm run db:up
+npm run db:reset
+npm run dev
 ```
+
+Then open http://localhost:5173 — it shows `API: ok · DB: up`.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Starts the API (http://localhost:3000) and the Vite client (http://localhost:5173, proxies `/api` to the API) together |
+| `npm run db:up` | Starts MySQL 8.0 in Docker on host port `DB_PORT` (3307) and waits until healthy |
+| `npm run db:down` | Stops MySQL; data stays in the Docker volume |
+| `npm run db:nuke` | Stops MySQL and deletes its volume (all data gone) |
+| `npm run db:reset` | Drops and recreates the four tables (`patients`, `appointments`, `sms_reminders`, `payments`). Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
+| `npm test` | Runs the Playwright suite in `tests/e2e` (empty until session 4) |
+| `npx vitest run` | Runs the backbone tests. **They wipe `clinic_lab`** — re-seed afterwards |
+| `npm run typecheck` | Type-checks server and client |
+| `npm run build` | Builds the client into `client/dist` |
+
+## Layout
+
+```
+db/schema.sql            DROP + CREATE for the four tables
+server/src/config.ts     loadConfig(): validated env vars
+server/src/db/           pool.ts (createPool, pingDb), guard.ts (assertLocalTarget), reset.ts (resetDb)
+server/src/app.ts        createApp(): Express app, routes under /api
+server/src/routes/       API routes (health.ts so far)
+server/scripts/          CLIs behind npm scripts (db-reset.ts)
+server/test/             Vitest backbone tests + helpers.ts
+client/                  React (Vite) app: index.html, src/{main.tsx, App.tsx, api.ts}
+tests/e2e/               Playwright tests (session 4)
+learning-log/phase-1/    Evidence from Phase 1 sessions
+```
+
+Every interactive element in the client gets a `data-testid`.
+
+## What's yours next
+
+| Session | What you build | Where |
+|---|---|---|
+| 2 — seed | Fake-data seed script and the expected-results fixture | `server/scripts/seed.ts`, `fixtures/expected.md` |
+| 3 — app | Patient list, booking and 12-field intake pages, their API routes, the intake table | `client/src/`, `server/src/routes/`, `server/src/app.ts`, `db/schema.sql` |
+| 4 — suite | Page objects, Playwright tests, `globalSetup` reusing `resetDb` | `tests/e2e/`, `playwright.config.ts` |
+| 5 — guard | `CLAUDE.md`, ESLint + `eslint-plugin-playwright`, pre-commit hook | repo root |
+
+Keep each session's evidence in `learning-log/phase-1/`.
 
 ## Troubleshooting
 
 - **`docker compose up` fails with "port is already allocated" / "address already in use" on 3307** — another service is using host port 3307. Change `DB_PORT` in `.env` (for example `DB_PORT=3308`), then run `npm run db:up` again.
+- **`db:reset` says "MySQL not reachable at 127.0.0.1:3307 — is `npm run db:up` running?"** — MySQL is stopped or still on its first boot (20–40 s). Run `npm run db:up`, which waits until it is healthy, then retry.
+- **"Invalid or missing environment variables"** — `.env` is missing or incomplete. Run `cp .env.example .env` and check the variables the message names.
+- **The page shows `API: degraded · DB: down`** — the API is up but MySQL isn't. Run `npm run db:up`.
+- **The page shows `API unreachable`** — the API isn't running. Use `npm run dev` (not `vite` alone).
+- **Port 5173 or 3000 in use** — stop the other dev server; Vite uses `strictPort`, so it won't silently move.
