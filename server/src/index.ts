@@ -13,6 +13,16 @@ try {
 
 const app = createApp({ pool: createPool(config.db) });
 
-app.listen(config.port, () => {
+// Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
+app.listen(config.port, (err) => {
+  if (err) {
+    const inUse = (err as NodeJS.ErrnoException).code === 'EADDRINUSE';
+    console.error(
+      inUse
+        ? `Port ${config.port} in use — stop the other server or set PORT in .env`
+        : `API could not listen on port ${config.port}: ${err.message}`,
+    );
+    process.exit(1);
+  }
   console.log(`API on http://localhost:${config.port}`);
 });

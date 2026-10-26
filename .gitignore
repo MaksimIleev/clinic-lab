@@ -5,3 +5,4 @@ client/dist/
 .env
 test-results/
 playwright-report/
+.superpowers
