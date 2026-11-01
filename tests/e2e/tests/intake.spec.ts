@@ -34,8 +34,8 @@ test('a complete intake registers the patient, who is then searchable', async ({
 
   const patients = new PatientsPage(page);
   await patients.goto();
-  await patients.search('李');
-  await expect(patients.rows()).toHaveCount(2); // Zoë (seeded) and Mia
+  await patients.search("D'Arcy 李");
+  await expect(patients.rows()).toHaveCount(1);
 });
 
 test('reusing an email shows the duplicate message under the email field', async ({ page }) => {

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { PatientsPage } from '../pages/PatientsPage';
 
-test('searching 李 finds only Zoë Ñúñez', async ({ page }) => {
+test('searching a non-ASCII surname finds only Zoë Ñúñez', async ({ page }) => {
   const patients = new PatientsPage(page);
   await patients.goto();
-  await patients.search('李');
+  await patients.search('Ñúñez'); // not 李: the intake spec adds another patient whose name contains 李
   await expect(patients.rows()).toHaveCount(1);
   await expect(patients.row(2)).toContainText('Zoë Ñúñez');
 });
