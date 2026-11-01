@@ -47,3 +47,11 @@ export async function listPatients(q = ''): Promise<PatientListItem[]> {
 export function postJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }
+
+export type BookingInput = { patientId: number; scheduledAt: string; reason?: string };
+
+// POST /api/appointments. scheduledAt is 'YYYY-MM-DDTHH:mm' (the value of a datetime-local input).
+export async function bookAppointment(input: BookingInput): Promise<{ id: number; scheduledAt: string }> {
+  const { appointment } = await postJson<{ appointment: { id: number; scheduledAt: string } }>('/api/appointments', input);
+  return appointment;
+}
