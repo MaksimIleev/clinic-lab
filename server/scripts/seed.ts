@@ -114,9 +114,9 @@ export function buildDataset(): Dataset {
 }
 
 // Resets the lab database (refuses non-local targets), inserts the dataset, returns row counts.
-export async function seedDb(db: DbConfig): Promise<SeedCounts> {
+export async function seedDb(db: DbConfig, opts: { waitMs?: number } = {}): Promise<SeedCounts> {
   const data = buildDataset();
-  await resetDb(db);
+  await resetDb(db, opts);
   const conn = await mysql.createConnection({ ...db, charset: 'utf8mb4' });
   try {
     await conn.beginTransaction();

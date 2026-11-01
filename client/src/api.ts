@@ -1,7 +1,76 @@
 export type Health = { status: string; db: string };
 
+export type PatientListItem = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  email: string | null;
+  phone: string | null;
+  appointmentCount: number;
+};
+
+// Thrown for any failed API call. `fields` maps a field name to the server's message (empty when none).
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, init);
+  } catch {
+    throw new ApiRequestError('API unreachable', 0);
+  }
+  const body = (await res.json().catch(() => null)) as (T & { error?: string; fields?: Record<string, string> }) | null;
+  if (!res.ok) throw new ApiRequestError(body?.error ?? `Request failed (${res.status})`, res.status, body?.fields ?? {});
+  return body as T;
+}
+
 // GET /api/health. The API answers 503 with a JSON body when the DB is down, so read the body either way.
 export async function getHealth(): Promise<Health> {
   const res = await fetch('/api/health');
   return (await res.json()) as Health;
+}
+
+export async function listPatients(q = ''): Promise<PatientListItem[]> {
+  const { patients } = await request<{ patients: PatientListItem[] }>(`/api/patients?q=${encodeURIComponent(q)}`);
+  return patients;
+}
+
+export function postJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+export type BookingInput = { patientId: number; scheduledAt: string; reason?: string };
+
+// POST /api/appointments. scheduledAt is 'YYYY-MM-DDTHH:mm' (the value of a datetime-local input).
+export async function bookAppointment(input: BookingInput): Promise<{ id: number; scheduledAt: string }> {
+  const { appointment } = await postJson<{ appointment: { id: number; scheduledAt: string } }>('/api/appointments', input);
+  return appointment;
+}
+
+export type IntakeInput = {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  sex: 'female' | 'male' | 'other' | 'prefer_not_to_say';
+  email?: string;
+  phone?: string;
+  addressLine?: string;
+  city?: string;
+  postalCode?: string;
+  insuranceProvider?: 'none' | 'fake_health_plus' | 'demo_mutual' | 'sample_care';
+  allergies?: string;
+  consentTreatment: boolean; // the server accepts only true; false is sent on purpose so its message shows
+};
+
+export function submitIntake(input: IntakeInput): Promise<{ patientId: number; intakeId: number }> {
+  return postJson('/api/intake', input);
 }

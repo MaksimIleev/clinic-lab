@@ -1,6 +1,7 @@
 -- clinic-lab schema. Disposable: `npm run db:reset` drops and recreates everything.
 -- Fake data only.
 
+DROP TABLE IF EXISTS intake_forms;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS sms_reminders;
 DROP TABLE IF EXISTS appointments;
@@ -46,4 +47,18 @@ CREATE TABLE payments (
   provider_ref VARCHAR(64) NULL, -- fake Stripe-style id
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_payments_appointment FOREIGN KEY (appointment_id) REFERENCES appointments (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE intake_forms (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  patient_id INT UNSIGNED NOT NULL,
+  sex ENUM('female','male','other','prefer_not_to_say') NOT NULL,
+  address_line VARCHAR(255) NULL,
+  city VARCHAR(100) NULL,
+  postal_code VARCHAR(20) NULL,
+  insurance_provider VARCHAR(100) NULL, -- none | fake_health_plus | demo_mutual | sample_care
+  allergies TEXT NULL,
+  consent_treatment TINYINT(1) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_intake_forms_patient FOREIGN KEY (patient_id) REFERENCES patients (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

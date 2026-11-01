@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { BookingPage } from '../pages/BookingPage';
+import { PatientsPage } from '../pages/PatientsPage';
+
+// Only the first test uses patient 8 (Olga, who starts with 0 appointments); the others use patient 5,
+// so the tests do not depend on their order.
+test('booking an appointment for Olga shows a confirmation and raises her count to 1', async ({ page }) => {
+  const booking = new BookingPage(page);
+  await booking.goto();
+  await booking.book({ patientId: 8, scheduledAt: '2031-05-04T09:30', reason: 'E2E check' });
+  await expect(booking.success).toContainText('2031-05-04 09:30:00');
+
+  const patients = new PatientsPage(page);
+  await patients.goto();
+  await expect(patients.row(8)).toContainText('Olga Petrova');
+  await expect(patients.appointmentCount(8)).toHaveText('1');
+});
+
+test('booking the same patient at the same time twice shows the conflict message', async ({ page }) => {
+  const booking = new BookingPage(page);
+  await booking.goto();
+  const input = { patientId: 5, scheduledAt: '2031-06-01T10:00' };
+  await booking.book(input);
+  await expect(booking.success).toBeVisible();
+  await booking.book(input);
+  await expect(booking.error).toContainText('already has an appointment at that time');
+});
+
+test('a time in the past is rejected', async ({ page }) => {
+  const booking = new BookingPage(page);
+  await booking.goto();
+  await booking.book({ patientId: 5, scheduledAt: '2020-01-01T09:00' });
+  await expect(booking.error).toContainText('Must be in the future');
+});

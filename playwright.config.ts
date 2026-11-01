@@ -1,14 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
+import { e2eEnv } from './tests/e2e/config/env';
 
-// E2E tests live in tests/e2e (session 4). globalSetup (resetDb + seed) is added there too.
+// Layout: tests/e2e/pages (page objects), tests/e2e/tests (specs), tests/e2e/config (env + global setup).
+// One worker and no retries: every spec shares one database, and a flaky test must fail visibly.
 export default defineConfig({
-  testDir: 'tests/e2e',
+  testDir: './tests/e2e/tests',
+  testMatch: '**/*.spec.ts',
+  globalSetup: './tests/e2e/config/global-setup.ts',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: e2eEnv.baseURL,
   },
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:5173',
+    // Through the Vite proxy: only a server whose API and DB both answer is reused (a stale dev server gives 404).
+    url: `${e2eEnv.baseURL}/api/health`,
     reuseExistingServer: true,
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

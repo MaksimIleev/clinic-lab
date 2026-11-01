@@ -4,7 +4,7 @@ import mysql, { type Connection, type RowDataPacket } from 'mysql2/promise';
 import type { DbConfig } from '../config.js';
 import { assertLocalTarget } from './guard.js';
 
-export const LAB_TABLES = ['patients', 'appointments', 'sms_reminders', 'payments'] as const;
+export const LAB_TABLES = ['patients', 'appointments', 'sms_reminders', 'payments', 'intake_forms'] as const;
 
 const DEFAULT_SCHEMA_PATH = new URL('../../../db/schema.sql', import.meta.url);
 const RETRY_EVERY_MS = 1_000;
