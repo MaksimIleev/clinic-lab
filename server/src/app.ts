@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import type { Pool } from 'mysql2/promise';
+import { appointmentsRouter } from './routes/appointments.js';
 import { healthRouter } from './routes/health.js';
 import { patientsRouter } from './routes/patients.js';
 
@@ -11,6 +12,7 @@ export function createApp(deps: { pool: Pool }): Express {
   const api = express.Router();
   api.use(healthRouter(deps.pool));
   api.use(patientsRouter(deps.pool));
+  api.use(appointmentsRouter(deps.pool));
   api.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
