@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Lints the staged content of staged tests/e2e TypeScript files (see CLAUDE.md, eslint.config.js).
+set -u
+
+failed=0
+found=0
+while IFS= read -r -d '' path; do
+  found=1
+  if ! git show ":$path" | npx eslint --stdin --stdin-filename "$path" --max-warnings 0; then
+    failed=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- 'tests/e2e/*.ts')
+
+if [ "$found" -eq 1 ] && [ "$failed" -eq 1 ]; then
+  echo "pre-commit: lint failed — fix the locators above (see CLAUDE.md)" >&2
+  exit 1
+fi
+exit 0

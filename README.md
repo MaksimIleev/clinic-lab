@@ -38,6 +38,7 @@ Then open http://localhost:5173 — it shows `API: ok · DB: up`. Run `npm run d
 | `npm run db:seed` | Resets, then loads the `faker.seed(42)` fake dataset described in `fixtures/expected.md` |
 | `npm test` | Resets and seeds the database, then runs the Playwright suite (`tests/e2e/tests`). Starts `npm run dev` itself unless a healthy one is already running |
 | `npx vitest run` | Runs the backbone tests. **They wipe `clinic_lab`** — re-seed afterwards |
+| `npm run lint` | ESLint on `tests/e2e`: fails on raw locators and any `getBy*` other than `getByTestId`. A pre-commit hook (`.githooks/`, installed by `npm install`) runs it on staged files |
 | `npm run typecheck` | Type-checks server and client |
 | `npm run build` | Builds the client into `client/dist` |
 
@@ -56,6 +57,9 @@ tests/e2e/pages/         Page objects (one per app page; they hold every locator
 tests/e2e/tests/         Playwright specs (`*.spec.ts`; assertions only)
 tests/e2e/config/        env.ts (E2E_BASE_URL) and global-setup.ts (reset + seed before each run)
 playwright.config.ts     Playwright config (stays in the root)
+eslint.config.js         Lint guardrail for tests/e2e (data-testid only)
+.githooks/pre-commit     Lints staged tests/e2e files before each commit
+CLAUDE.md                Stack, commands and conventions for Claude Code
 learning-log/phase-1/    Evidence from Phase 1 sessions
 ```
 
@@ -68,7 +72,7 @@ Every interactive element in the client gets a `data-testid`.
 | 2 — seed | Fake-data seed script and the expected-results fixture | `server/scripts/seed.ts`, `fixtures/expected.md` |
 | 3 — app | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-app.md`): patient list, booking and 12-field intake pages, their API routes, the `intake_forms` table | `client/src/`, `server/src/routes/`, `server/src/app.ts`, `db/schema.sql` |
 | 4 — suite | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-suite.md`): page objects, Playwright tests, global setup that resets and seeds | `tests/e2e/`, `playwright.config.ts` |
-| 5 — guard | `CLAUDE.md`, ESLint + `eslint-plugin-playwright`, pre-commit hook | repo root |
+| 5 — guard | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-guardrails.md`): `CLAUDE.md`, ESLint + `eslint-plugin-playwright`, pre-commit hook | repo root, `.githooks/` |
 
 Keep each session's evidence in `learning-log/phase-1/`.
 
