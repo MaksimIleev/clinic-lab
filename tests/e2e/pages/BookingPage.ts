@@ -1,8 +1,21 @@
 import type { Locator, Page } from '@playwright/test';
-import { TID } from '../../../client/src/testids';
 
 export class BookingPage {
-  constructor(private readonly page: Page) {}
+  readonly patientSelect: Locator;
+  readonly datetimeInput: Locator;
+  readonly reasonInput: Locator;
+  readonly submitButton: Locator;
+  readonly success: Locator;
+  readonly error: Locator;
+
+  constructor(private readonly page: Page) {
+    this.patientSelect = page.getByTestId('booking-patient');
+    this.datetimeInput = page.getByTestId('booking-datetime');
+    this.reasonInput = page.getByTestId('booking-reason');
+    this.submitButton = page.getByTestId('booking-submit');
+    this.success = page.getByTestId('booking-success');
+    this.error = page.getByTestId('booking-error');
+  }
 
   async goto(): Promise<void> {
     await this.page.goto('/#/book');
@@ -10,17 +23,9 @@ export class BookingPage {
 
   // scheduledAt is 'YYYY-MM-DDTHH:mm', the value format of a datetime-local input.
   async book(input: { patientId: number; scheduledAt: string; reason?: string }): Promise<void> {
-    await this.page.getByTestId(TID.booking.patient).selectOption(String(input.patientId));
-    await this.page.getByTestId(TID.booking.datetime).fill(input.scheduledAt);
-    if (input.reason) await this.page.getByTestId(TID.booking.reason).fill(input.reason);
-    await this.page.getByTestId(TID.booking.submit).click();
-  }
-
-  success(): Locator {
-    return this.page.getByTestId(TID.booking.success);
-  }
-
-  error(): Locator {
-    return this.page.getByTestId(TID.booking.error);
+    await this.patientSelect.selectOption(String(input.patientId));
+    await this.datetimeInput.fill(input.scheduledAt);
+    if (input.reason) await this.reasonInput.fill(input.reason);
+    await this.submitButton.click();
   }
 }

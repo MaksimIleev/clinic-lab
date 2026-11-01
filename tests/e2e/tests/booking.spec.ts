@@ -8,7 +8,7 @@ test('booking an appointment for Olga shows a confirmation and raises her count 
   const booking = new BookingPage(page);
   await booking.goto();
   await booking.book({ patientId: 8, scheduledAt: '2031-05-04T09:30', reason: 'E2E check' });
-  await expect(booking.success()).toContainText('2031-05-04 09:30:00');
+  await expect(booking.success).toContainText('2031-05-04 09:30:00');
 
   const patients = new PatientsPage(page);
   await patients.goto();
@@ -21,14 +21,14 @@ test('booking the same patient at the same time twice shows the conflict message
   await booking.goto();
   const input = { patientId: 5, scheduledAt: '2031-06-01T10:00' };
   await booking.book(input);
-  await expect(booking.success()).toBeVisible();
+  await expect(booking.success).toBeVisible();
   await booking.book(input);
-  await expect(booking.error()).toContainText('already has an appointment at that time');
+  await expect(booking.error).toContainText('already has an appointment at that time');
 });
 
 test('a time in the past is rejected', async ({ page }) => {
   const booking = new BookingPage(page);
   await booking.goto();
   await booking.book({ patientId: 5, scheduledAt: '2020-01-01T09:00' });
-  await expect(booking.error()).toContainText('Must be in the future');
+  await expect(booking.error).toContainText('Must be in the future');
 });

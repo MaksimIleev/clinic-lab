@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { getHealth } from './api';
-import { TID } from './testids';
 import { BookingView } from './views/BookingView';
 import { IntakeView } from './views/IntakeView';
 import { PatientsView } from './views/PatientsView';
@@ -29,12 +28,12 @@ export function App() {
 
   return (
     <main>
-      <h1 data-testid={TID.app.title}>clinic-lab</h1>
-      <p data-testid={TID.app.health}>{health}</p>
+      <h1 data-testid="app-title">clinic-lab</h1>
+      <p data-testid="api-health">{health}</p>
       <nav>
-        <a href="#/patients" data-testid={TID.nav.patients}>Patients</a>{' '}
-        <a href="#/book" data-testid={TID.nav.book}>Book appointment</a>{' '}
-        <a href="#/intake" data-testid={TID.nav.intake}>New patient intake</a>
+        <a href="#/patients" data-testid="nav-patients">Patients</a>{' '}
+        <a href="#/book" data-testid="nav-book">Book appointment</a>{' '}
+        <a href="#/intake" data-testid="nav-intake">New patient intake</a>
       </nav>
       {route === 'patients' && <PatientsView />}
       {route === 'book' && <BookingView />}

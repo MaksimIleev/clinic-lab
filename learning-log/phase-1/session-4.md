@@ -2,7 +2,7 @@
 
 **Layout:** `tests/e2e/pages` (page objects: PatientsPage, BookingPage, IntakePage), `tests/e2e/tests` (specs), `tests/e2e/config` (env.ts, global-setup.ts). `playwright.config.ts` stays in the root.
 
-**Rules:** locators are `getByTestId` only, and ids come from `client/src/testids.ts`. Page objects have no assertions; specs have no locators. One worker, no retries.
+**Rules:** locators are `getByTestId` only. Each page object declares its locators as `readonly` fields with the test id written literally, so the suite does not import app code. Page objects have no assertions; specs have no locators (even the home page has a `HomePage` object). One worker, no retries.
 
 **Isolation:** global setup runs `seedDb` (reset + `faker.seed(42)` data) before every run. Specs use only planted rows (patients 1, 2, 3, 5, 8) and never assert totals.
 

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiRequestError, bookAppointment, listPatients, type PatientListItem } from '../api';
-import { TID } from '../testids';
 
 export function BookingView() {
   const [patients, setPatients] = useState<PatientListItem[]>([]);
@@ -36,11 +35,11 @@ export function BookingView() {
   return (
     <section>
       <h2>Book an appointment</h2>
-      <form onSubmit={onSubmit} data-testid={TID.booking.form}>
+      <form onSubmit={onSubmit} data-testid="booking-form">
         <p>
           <label>
             Patient{' '}
-            <select value={patientId} onChange={(e) => setPatientId(e.target.value)} data-testid={TID.booking.patient}>
+            <select value={patientId} onChange={(e) => setPatientId(e.target.value)} data-testid="booking-patient">
               <option value="">Select a patient…</option>
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>{p.lastName}, {p.firstName} ({p.id})</option>
@@ -51,19 +50,19 @@ export function BookingView() {
         <p>
           <label>
             Date and time{' '}
-            <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} data-testid={TID.booking.datetime} />
+            <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} data-testid="booking-datetime" />
           </label>
         </p>
         <p>
           <label>
             Reason{' '}
-            <input type="text" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} data-testid={TID.booking.reason} />
+            <input type="text" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="booking-reason" />
           </label>
         </p>
-        <button type="submit" data-testid={TID.booking.submit}>Book</button>
+        <button type="submit" data-testid="booking-submit">Book</button>
       </form>
-      {success && <p role="status" data-testid={TID.booking.success}>{success}</p>}
-      {error && <p role="alert" data-testid={TID.booking.error}>{error}</p>}
+      {success && <p role="status" data-testid="booking-success">{success}</p>}
+      {error && <p role="alert" data-testid="booking-error">{error}</p>}
     </section>
   );
 }

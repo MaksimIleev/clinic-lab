@@ -51,7 +51,7 @@ server/src/app.ts        createApp(): Express app, routes under /api
 server/src/routes/       API routes: health, patients (GET), appointments (POST), intake (POST)
 server/scripts/          CLIs behind npm scripts (db-reset.ts)
 server/test/             Vitest backbone tests + helpers.ts
-client/                  React (Vite) app: src/{App.tsx, api.ts, testids.ts, views/}; client/test/ checks the data-testid rules
+client/                  React (Vite) app: src/{App.tsx, api.ts, views/}; client/test/ checks the data-testid rules
 tests/e2e/pages/         Page objects (one per app page; they hold every locator)
 tests/e2e/tests/         Playwright specs (`*.spec.ts`; assertions only)
 tests/e2e/config/        env.ts (E2E_BASE_URL) and global-setup.ts (reset + seed before each run)

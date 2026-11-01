@@ -21,7 +21,7 @@ test('submitting an empty form lists the five required fields', async ({ page })
   await intake.goto();
   await intake.submit();
   for (const field of ['firstName', 'lastName', 'dateOfBirth', 'sex', 'consentTreatment'] as const) {
-    await expect(intake.fieldError(field), field).toBeVisible();
+    await expect(intake.fieldErrors[field], field).toBeVisible();
   }
 });
 
@@ -30,12 +30,12 @@ test('a complete intake registers the patient, who is then searchable', async ({
   await intake.goto();
   await intake.fill(complete);
   await intake.submit();
-  await expect(intake.success()).toContainText('registered');
+  await expect(intake.success).toContainText('registered');
 
   const patients = new PatientsPage(page);
   await patients.goto();
   await patients.search("D'Arcy 李");
-  await expect(patients.rows()).toHaveCount(1);
+  await expect(patients.rows).toHaveCount(1);
 });
 
 test('reusing an email shows the duplicate message under the email field', async ({ page }) => {
@@ -43,5 +43,5 @@ test('reusing an email shows the duplicate message under the email field', async
   await intake.goto();
   await intake.fill({ ...complete, email: 'ann.becker@example.test' });
   await intake.submit();
-  await expect(intake.fieldError('email')).toContainText('already exists');
+  await expect(intake.fieldErrors.email).toContainText('already exists');
 });

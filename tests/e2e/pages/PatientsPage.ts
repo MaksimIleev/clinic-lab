@@ -1,30 +1,29 @@
 import type { Locator, Page } from '@playwright/test';
-import { patientAppointmentsId, patientRowId, TID } from '../../../client/src/testids';
 
 export class PatientsPage {
-  constructor(private readonly page: Page) {}
+  readonly searchInput: Locator;
+  readonly rows: Locator;
+  readonly emptyState: Locator;
+
+  constructor(private readonly page: Page) {
+    this.searchInput = page.getByTestId('patient-search');
+    this.rows = page.getByTestId(/^patient-row-/);
+    this.emptyState = page.getByTestId('patients-empty');
+  }
 
   async goto(): Promise<void> {
     await this.page.goto('/#/patients');
   }
 
   async search(text: string): Promise<void> {
-    await this.page.getByTestId(TID.patients.search).fill(text);
+    await this.searchInput.fill(text);
   }
 
   row(id: number): Locator {
-    return this.page.getByTestId(patientRowId(id));
+    return this.page.getByTestId(`patient-row-${id}`);
   }
 
   appointmentCount(id: number): Locator {
-    return this.page.getByTestId(patientAppointmentsId(id));
-  }
-
-  rows(): Locator {
-    return this.page.getByTestId(/^patient-row-/);
-  }
-
-  emptyState(): Locator {
-    return this.page.getByTestId(TID.patients.empty);
+    return this.page.getByTestId(`patient-appointments-${id}`);
   }
 }
