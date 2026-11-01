@@ -38,6 +38,16 @@ export function insertAppointment(db: DbConfig, a: { patientId: number }): Promi
   });
 }
 
+export function insertIntake(db: DbConfig, a: { patientId: number }): Promise<number> {
+  return withConnection(db, async (conn) => {
+    const [result] = await conn.execute<mysql.ResultSetHeader>(
+      "INSERT INTO intake_forms (patient_id, sex, consent_treatment) VALUES (?, 'other', 1)",
+      [a.patientId],
+    );
+    return result.insertId;
+  });
+}
+
 export function count(db: DbConfig, table: string): Promise<number> {
   return withConnection(db, async (conn) => {
     const [rows] = await conn.query<mysql.RowDataPacket[]>('SELECT COUNT(*) AS n FROM ??', [table]);

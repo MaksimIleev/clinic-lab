@@ -13,7 +13,7 @@ patients give the same rows, ids and values on every run. Dates are fixed in 203
 | sms_reminders | 13 |
 | payments | 11 |
 
-Patients 1–8 and appointments 1–11 are planted (below). Everything after them comes from Faker.
+`intake_forms` exists but starts empty (rows appear only when the intake form is submitted). Patients 1–8 and appointments 1–11 are planted (below). Everything after them comes from Faker.
 
 ## Planted edge cases (patients 1–8, appointments 1–11)
 

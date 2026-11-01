@@ -34,7 +34,7 @@ Then open http://localhost:5173 — it shows `API: ok · DB: up`.
 | `npm run db:up` | Starts MySQL 8.0 in Docker on host port `DB_PORT` (3307) and waits until healthy |
 | `npm run db:down` | Stops MySQL; data stays in the Docker volume |
 | `npm run db:nuke` | Stops MySQL and deletes its volume (all data gone) |
-| `npm run db:reset` | Drops and recreates the four tables (`patients`, `appointments`, `sms_reminders`, `payments`). Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
+| `npm run db:reset` | Drops and recreates the five tables (`patients`, `appointments`, `sms_reminders`, `payments`, `intake_forms`). Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
 | `npm run db:seed` | Resets, then loads the `faker.seed(42)` fake dataset described in `fixtures/expected.md` |
 | `npm test` | Runs the Playwright suite in `tests/e2e` (empty until session 4) |
 | `npx vitest run` | Runs the backbone tests. **They wipe `clinic_lab`** — re-seed afterwards |
@@ -44,7 +44,7 @@ Then open http://localhost:5173 — it shows `API: ok · DB: up`.
 ## Layout
 
 ```
-db/schema.sql            DROP + CREATE for the four tables
+db/schema.sql            DROP + CREATE for the five tables
 server/src/config.ts     loadConfig(): validated env vars
 server/src/db/           pool.ts (createPool, pingDb), guard.ts (assertLocalTarget), reset.ts (resetDb)
 server/src/app.ts        createApp(): Express app, routes under /api
