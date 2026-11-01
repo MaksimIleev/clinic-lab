@@ -35,6 +35,7 @@ Then open http://localhost:5173 — it shows `API: ok · DB: up`.
 | `npm run db:down` | Stops MySQL; data stays in the Docker volume |
 | `npm run db:nuke` | Stops MySQL and deletes its volume (all data gone) |
 | `npm run db:reset` | Drops and recreates the four tables (`patients`, `appointments`, `sms_reminders`, `payments`). Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
+| `npm run db:seed` | Resets, then loads the `faker.seed(42)` fake dataset described in `fixtures/expected.md` |
 | `npm test` | Runs the Playwright suite in `tests/e2e` (empty until session 4) |
 | `npx vitest run` | Runs the backbone tests. **They wipe `clinic_lab`** — re-seed afterwards |
 | `npm run typecheck` | Type-checks server and client |
