@@ -22,3 +22,4 @@ Instructions are requests, guardrails are guarantees. Each rule in CLAUDE.md get
 - A `page.locator('.btn')` file: `npm run lint` printed `playwright/no-raw-locators` (1 error).
 - `git commit` of the same staged file was blocked: ESLint report, then `pre-commit: lint failed — fix the locators above (see CLAUDE.md)`, exit 1. The file was unstaged and removed; `git log` unchanged.
 - Existing suite lints clean (`npm run lint` exit 0).
+- Clean-clone proof: fresh clone of branch `phase1/session5` (`85d25ad`), `.env` copied, `npm ci` set `core.hooksPath` to `.githooks`, and staging a `page.locator('.btn')` file was blocked with no manual setup. Full run: lint, typecheck, 73 Vitest tests and 10 Playwright specs pass.
