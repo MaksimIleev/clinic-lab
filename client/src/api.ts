@@ -55,3 +55,22 @@ export async function bookAppointment(input: BookingInput): Promise<{ id: number
   const { appointment } = await postJson<{ appointment: { id: number; scheduledAt: string } }>('/api/appointments', input);
   return appointment;
 }
+
+export type IntakeInput = {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  sex: 'female' | 'male' | 'other' | 'prefer_not_to_say';
+  email?: string;
+  phone?: string;
+  addressLine?: string;
+  city?: string;
+  postalCode?: string;
+  insuranceProvider?: 'none' | 'fake_health_plus' | 'demo_mutual' | 'sample_care';
+  allergies?: string;
+  consentTreatment: boolean; // the server accepts only true; false is sent on purpose so its message shows
+};
+
+export function submitIntake(input: IntakeInput): Promise<{ patientId: number; intakeId: number }> {
+  return postJson('/api/intake', input);
+}

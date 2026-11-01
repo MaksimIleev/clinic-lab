@@ -24,7 +24,7 @@ npm run db:reset
 npm run dev
 ```
 
-Then open http://localhost:5173 — it shows `API: ok · DB: up`.
+Then open http://localhost:5173 — it shows `API: ok · DB: up`. Run `npm run db:seed` for the fake dataset, then use the three pages: `#/patients` (list + search), `#/book` (booking form) and `#/intake` (12-field intake form).
 
 ## Scripts
 
@@ -48,10 +48,10 @@ db/schema.sql            DROP + CREATE for the five tables
 server/src/config.ts     loadConfig(): validated env vars
 server/src/db/           pool.ts (createPool, pingDb), guard.ts (assertLocalTarget), reset.ts (resetDb)
 server/src/app.ts        createApp(): Express app, routes under /api
-server/src/routes/       API routes (health.ts so far)
+server/src/routes/       API routes: health, patients (GET), appointments (POST), intake (POST)
 server/scripts/          CLIs behind npm scripts (db-reset.ts)
 server/test/             Vitest backbone tests + helpers.ts
-client/                  React (Vite) app: index.html, src/{main.tsx, App.tsx, api.ts}
+client/                  React (Vite) app: src/{App.tsx, api.ts, testids.ts, views/}; client/test/ checks the data-testid rules
 tests/e2e/               Playwright tests (session 4)
 learning-log/phase-1/    Evidence from Phase 1 sessions
 ```
@@ -63,7 +63,7 @@ Every interactive element in the client gets a `data-testid`.
 | Session | What you build | Where |
 |---|---|---|
 | 2 — seed | Fake-data seed script and the expected-results fixture | `server/scripts/seed.ts`, `fixtures/expected.md` |
-| 3 — app | Patient list, booking and 12-field intake pages, their API routes, the intake table | `client/src/`, `server/src/routes/`, `server/src/app.ts`, `db/schema.sql` |
+| 3 — app | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-app.md`): patient list, booking and 12-field intake pages, their API routes, the `intake_forms` table | `client/src/`, `server/src/routes/`, `server/src/app.ts`, `db/schema.sql` |
 | 4 — suite | Page objects, Playwright tests, `globalSetup` reusing `resetDb` | `tests/e2e/`, `playwright.config.ts` |
 | 5 — guard | `CLAUDE.md`, ESLint + `eslint-plugin-playwright`, pre-commit hook | repo root |
 
@@ -76,4 +76,5 @@ Keep each session's evidence in `learning-log/phase-1/`.
 - **"Invalid or missing environment variables"** — `.env` is missing or incomplete. Run `cp .env.example .env` and check the variables the message names.
 - **The page shows `API: degraded · DB: down`** — the API is up but MySQL isn't. Run `npm run db:up`.
 - **The page shows `API unreachable`** — the API isn't running. Use `npm run dev` (not `vite` alone).
+- **Intake form says "A patient with this email already exists"** — emails are unique per patient. Use another address, or `npm run db:seed` to start over.
 - **Port 5173 or 3000 in use** — stop the other dev server; Vite uses `strictPort`, so it won't silently move.

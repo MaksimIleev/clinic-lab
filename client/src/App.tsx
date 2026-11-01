@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getHealth } from './api';
 import { TID } from './testids';
 import { BookingView } from './views/BookingView';
+import { IntakeView } from './views/IntakeView';
 import { PatientsView } from './views/PatientsView';
 
 type Route = 'patients' | 'book' | 'intake';
@@ -37,7 +38,7 @@ export function App() {
       </nav>
       {route === 'patients' && <PatientsView />}
       {route === 'book' && <BookingView />}
-      {route === 'intake' && <p>Intake form coming in a later task.</p>}
+      {route === 'intake' && <IntakeView />}
     </main>
   );
 }
