@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listPatients, type PatientListItem } from '../api';
-import { patientRowId, TID } from '../testids';
+import { patientAppointmentsId, patientRowId, TID } from '../testids';
 
 export function PatientsView() {
   const [q, setQ] = useState('');
@@ -49,7 +49,7 @@ export function PatientsView() {
                 <td>{p.dateOfBirth}</td>
                 <td>{p.email ?? '—'}</td>
                 <td>{p.phone ?? '—'}</td>
-                <td>{p.appointmentCount}</td>
+                <td data-testid={patientAppointmentsId(p.id)}>{p.appointmentCount}</td>
               </tr>
             ))}
           </tbody>

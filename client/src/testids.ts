@@ -58,6 +58,7 @@ export const INTAKE_FIELDS = [
 export type IntakeField = (typeof INTAKE_FIELDS)[number];
 
 export const patientRowId = (id: number) => `patient-row-${id}`;
+export const patientAppointmentsId = (id: number) => `patient-appointments-${id}`;
 
 // 'dateOfBirth' → 'intake-error-date-of-birth'
 export const intakeErrorId = (field: IntakeField) => `intake-error-${field.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

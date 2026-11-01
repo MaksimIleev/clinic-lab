@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { patientRowId, TID } from '../../../client/src/testids';
+import { patientAppointmentsId, patientRowId, TID } from '../../../client/src/testids';
 
 export class PatientsPage {
   constructor(private readonly page: Page) {}
@@ -14,6 +14,10 @@ export class PatientsPage {
 
   row(id: number): Locator {
     return this.page.getByTestId(patientRowId(id));
+  }
+
+  appointmentCount(id: number): Locator {
+    return this.page.getByTestId(patientAppointmentsId(id));
   }
 
   rows(): Locator {
