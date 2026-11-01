@@ -65,6 +65,19 @@ describe('pre-commit hook', () => {
     expect(r.output).toContain('no-raw-locators');
   }, 30_000);
 
+  test('blocks a rename that also introduces a violation', () => {
+    const padding = Array.from({ length: 8 }, (_, i) => `export const p${i} = ${i};\n`).join('');
+    write('tests/e2e/pages/A.ts', clean + padding);
+    git('add', '-A');
+    git('commit', '-q', '--no-verify', '-m', 'add A');
+    git('mv', 'tests/e2e/pages/A.ts', 'tests/e2e/pages/B.ts');
+    write('tests/e2e/pages/B.ts', bad + padding);
+    git('add', '-A');
+    const r = commit();
+    expect(r.status).not.toBe(0);
+    expect(r.output).toContain('playwright/no-raw-locators');
+  }, 30_000);
+
   test('ignores commits with no tests/e2e TypeScript file', () => {
     write('README.md', '# hi\n');
     git('add', '-A');
