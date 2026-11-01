@@ -9,7 +9,7 @@ while IFS= read -r -d '' path; do
   if ! git show ":$path" | npx eslint --stdin --stdin-filename "$path" --max-warnings 0; then
     failed=1
   fi
-done < <(git diff --cached --name-only --diff-filter=ACM -z -- 'tests/e2e/*.ts')
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- 'tests/e2e/*.ts')
 
 if [ "$found" -eq 1 ] && [ "$failed" -eq 1 ]; then
   echo "pre-commit: lint failed — fix the locators above (see CLAUDE.md)" >&2
