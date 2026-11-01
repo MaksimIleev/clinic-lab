@@ -1,6 +1,7 @@
-import express, { type Express } from 'express';
+import express, { type ErrorRequestHandler, type Express } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { healthRouter } from './routes/health.js';
+import { patientsRouter } from './routes/patients.js';
 
 // Builds the API. New routers mount under /api the same way healthRouter does.
 export function createApp(deps: { pool: Pool }): Express {
@@ -9,10 +10,17 @@ export function createApp(deps: { pool: Pool }): Express {
 
   const api = express.Router();
   api.use(healthRouter(deps.pool));
+  api.use(patientsRouter(deps.pool));
   api.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
 
   app.use('/api', api);
+  // Unexpected failures (for example the database being down) answer JSON, never a stack trace.
+  const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Internal error' });
+  };
+  app.use(onError);
   return app;
 }
