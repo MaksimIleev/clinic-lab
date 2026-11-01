@@ -10,7 +10,8 @@
 - 10 Playwright tests pass; each spec passes alone; two full runs in a row pass.
 - A junk patient inserted by hand before `npm test` was gone afterwards (21 → 20 rows).
 - `DB_PORT=3999 npm test` stops in ~30 s with `MySQL not reachable at 127.0.0.1:3999 — is npm run db:up running?`.
-- A fresh `git clone` + `npm ci` + `npm test` passes (it reused my running dev servers, so the `webServer` start-up itself was not exercised there).
+- A first clone check passed but reused running dev servers, so it did not exercise the `webServer` start-up.
+- **Clean-clone proof (2026-11-01, after merge):** cloned `main` (`0f11b0a`) fresh, copied `.env.example` to `.env`, ran `npm ci` and `npm test` with nothing listening on ports 3000/5173. Playwright started `npm run dev` itself, global setup reset and seeded the database, and all 10 specs passed in 10.8 s (exit 0); no servers were left running afterwards.
 - `grep -rnE "\.locator\(|xpath|css=" tests/e2e` finds nothing.
 
 **Bug found by the suite itself:** `patients.spec` searched `李` and expected one row, but `intake.spec` (which runs earlier, alphabetically) adds a patient whose name contains `李`. Fixed by searching `Ñúñez` / `D'Arcy 李`. Lesson: a spec that mutates shared data can break a read-only spec that runs after it.
