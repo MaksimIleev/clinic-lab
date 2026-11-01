@@ -28,6 +28,11 @@ describe('tests/e2e lint guardrail', () => {
     expect(messages.find((m) => m.ruleId === 'playwright/no-element-handle')?.severity).toBe(2);
   });
 
+  test('flags waitForTimeout as an error', async () => {
+    const messages = await lint(`${header}export const l = (page: Page) => page.waitForTimeout(100);\n`);
+    expect(messages.find((m) => m.ruleId === 'playwright/no-wait-for-timeout')?.severity).toBe(2);
+  });
+
   test.each([
     "getByRole('button')",
     "getByText('x')",

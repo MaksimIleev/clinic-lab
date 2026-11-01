@@ -9,6 +9,7 @@ export default tseslint.config({
   rules: {
     'playwright/no-raw-locators': 'error',
     'playwright/no-element-handle': 'error',
+    'playwright/no-wait-for-timeout': 'error',
     'no-restricted-syntax': [
       'error',
       {
