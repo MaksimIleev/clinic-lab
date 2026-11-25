@@ -5,4 +5,8 @@ client/dist/
 .env
 test-results/
 playwright-report/
+
+## docs
 .superpowers
+docs/*
+learning-log
