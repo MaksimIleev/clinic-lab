@@ -3,19 +3,41 @@
 import playwright from 'eslint-plugin-playwright';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config({
-  files: ['tests/e2e/**/*.ts'],
-  extends: [tseslint.configs.base, playwright.configs['flat/recommended']],
-  rules: {
-    'playwright/no-raw-locators': 'error',
-    'playwright/no-element-handle': 'error',
-    'playwright/no-wait-for-timeout': 'error',
-    'no-restricted-syntax': [
-      'error',
-      {
-        selector: 'CallExpression[callee.property.name=/^getBy(?!TestId$)/]',
-        message: 'Locate by data-testid only: use getByTestId(...).',
-      },
-    ],
+export default tseslint.config(
+  {
+    files: ['tests/e2e/**/*.ts'],
+    extends: [tseslint.configs.base, playwright.configs['flat/recommended']],
+    rules: {
+      'playwright/no-raw-locators': 'error',
+      'playwright/no-element-handle': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.property.name=/^getBy(?!TestId$)/]',
+          message: 'Locate by data-testid only: use getByTestId(...).',
+        },
+      ],
+    },
   },
-});
+  {
+    // Which files this block applies to: the backend code
+    files: ['server/**/*.ts'],
+
+    // Registers the TypeScript parser and the @typescript-eslint rules (same as your e2e block)
+    extends: [tseslint.configs.base],
+
+    // Gives ESLint type information. Some rules need to know that
+    // svc.send is a *method*, which only the TypeScript compiler knows.
+    languageOptions: {
+      parserOptions: {
+        project: './tsconfig.server.json',      // the tsconfig whose "include" has "server"
+        tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
+      },
+    },
+
+    rules: {
+      '@typescript-eslint/unbound-method': 'error'
+    },
+  },
+);
