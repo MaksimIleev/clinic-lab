@@ -7,7 +7,17 @@ export default tseslint.config(
   {
     files: ['tests/e2e/**/*.ts'],
     extends: [tseslint.configs.base, playwright.configs['flat/recommended']],
+
+    // Type info for the e2e files: needed so the rule knows booking.book() returns a Promise
+    languageOptions: {
+      parserOptions: {
+        project: './tests/e2e/tsconfig.json',   // the tsconfig that includes tests/e2e
+        tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
+      },
+    },
+
     rules: {
+      '@typescript-eslint/no-floating-promises': 'error',   // a Promise must be awaited (or handled)
       'playwright/no-raw-locators': 'error',
       'playwright/no-element-handle': 'error',
       'playwright/no-wait-for-timeout': 'error',
