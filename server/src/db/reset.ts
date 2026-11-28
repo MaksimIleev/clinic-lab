@@ -32,7 +32,7 @@ export async function resetDb(
 
 // MySQL needs ~20–40 s on first boot, so keep retrying network-level failures until waitMs.
 // Errors the server itself sent (bad password, unknown database) have a sqlState and fail at once.
-async function connectWithRetry(db: DbConfig, waitMs: number): Promise<Connection> {
+export async function connectWithRetry(db: DbConfig, waitMs: number): Promise<Connection> {
   const deadline = Date.now() + waitMs;
   for (;;) {
     try {
