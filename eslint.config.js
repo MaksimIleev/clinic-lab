@@ -47,7 +47,9 @@ export default tseslint.config(
     },
 
     rules: {
-      '@typescript-eslint/unbound-method': 'error'
+      '@typescript-eslint/unbound-method': 'error',
+      eqeqeq: ['error', 'always', { null: 'ignore' }],          // core ESLint: === everywhere, except x == null on purpose
+      '@typescript-eslint/prefer-nullish-coalescing': 'error',  // type-aware: flags || when the left side can be null/undefined
     },
   },
 );

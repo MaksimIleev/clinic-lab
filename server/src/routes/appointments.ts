@@ -27,6 +27,7 @@ export function appointmentsRouter(pool: Pool): Router {
     const parsed = BookingSchema.safeParse(req.body);
     if (!parsed.success) return sendValidationError(res, parsed.error);
     const { patientId, scheduledAt } = parsed.data;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- '' means "not entered": store NULL (|| on purpose)
     const reason = parsed.data.reason || null;
     const when = `${scheduledAt.replace('T', ' ')}:00`;
 
