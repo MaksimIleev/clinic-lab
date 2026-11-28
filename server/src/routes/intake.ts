@@ -67,6 +67,7 @@ export function intakeRouter(pool: Pool): Router {
     const parsed = IntakeSchema.safeParse(req.body);
     if (!parsed.success) return sendValidationError(res, parsed.error);
     const d = parsed.data;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- '' means "not entered": store NULL (|| on purpose)
     const orNull = (s: string | undefined) => s || null;
 
     const conn = await pool.getConnection();
