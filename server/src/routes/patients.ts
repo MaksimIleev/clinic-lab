@@ -1,5 +1,6 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Patient } from '../domain/types.js';
 
 export type PatientListItem = {
   id: number;
@@ -10,6 +11,9 @@ export type PatientListItem = {
   phone: string | null;
   appointmentCount: number;
 };
+
+// GET /api/patients/:id body: 200 { patient } | 404 { error }. Typed so a wrong res.json shape fails typecheck.
+export type PatientResponse = { patient: Patient } | { error: string };
 
 // Makes %, _ and \ in user input match literally inside a LIKE pattern.
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -41,6 +45,18 @@ export function patientsRouter(pool: Pool): Router {
       appointmentCount: Number(r.appointmentCount),
     }));
     res.json({ patients });
+  });
+  // GET /api/patients/:id → 200 { patient: Patient } | 404 { error }
+  router.get('/patients/:id', async (req: Request<{ id: string }>, res: Response<PatientResponse>) => {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, first_name AS firstName, last_name AS lastName,
+              DATE_FORMAT(date_of_birth, '%Y-%m-%d') AS dateOfBirth, email, phone
+         FROM patients WHERE id = ?`,
+      [req.params.id],
+    );
+    const row = rows[0]; // tsc type: RowDataPacket (noUncheckedIndexedAccess off); runtime: undefined when no match
+    if (!row) return void res.status(404).json({ error: 'Patient not found' });
+    res.json({ patient: row as Patient }); // boundary: `as` tells tsc only; the SELECT column list must match Patient
   });
   return router;
 }
