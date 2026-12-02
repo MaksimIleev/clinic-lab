@@ -84,3 +84,33 @@ test('GET /api/patients/0x3 returns 400', async () => {
   expect(res.status).toBe(400);
   expect(res.body).toEqual({ error: 'Malformed request' });
 });
+
+test('GET /api/patients/1/appointments returns Ann\'s 2 appointments', async () => {
+  const res = await request(app).get('/api/patients/1/appointments');
+  expect(res.status).toBe(200);
+  expect(res.body.appointments).toHaveLength(2);
+});
+
+test('GET /api/patients/8/appointments: Olga exists, empty list', async () => {
+  const res = await request(app).get('/api/patients/8/appointments');
+  expect(res.status).toBe(200);
+  expect(res.body.appointments).toEqual([]);
+});
+
+test('GET /api/patients/9999/appointments: 404 with an error body', async () => {
+  const res = await request(app).get('/api/patients/9999/appointments');
+  expect(res.status).toBe(404);
+  expect(res.body).toEqual({ error: 'Patient not found' });
+});
+
+test('GET /api/patients/1e0/appointments: 400', async () => {
+  const res = await request(app).get('/api/patients/1e0/appointments');
+  expect(res.status).toBe(400);
+});
+
+test('appointment items match the Visit shape', async () => {
+  const res = await request(app).get('/api/patients/1/appointments');
+  const first = res.body.appointments[0];
+  expect(Object.keys(first).sort()).toEqual(['id', 'patientId', 'reason', 'scheduledAt', 'status']);
+  expect(first.scheduledAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+});

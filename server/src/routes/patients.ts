@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
-import type { Patient } from '../domain/types.js';
+import type { Patient, Visit } from '../domain/types.js';
 
 export type PatientListItem = {
   id: number;
@@ -14,6 +14,7 @@ export type PatientListItem = {
 
 // GET /api/patients/:id body: 200 { patient } | 404 { error }. Typed so a wrong res.json shape fails typecheck.
 export type PatientResponse = { patient: Patient } | { error: string };
+export type AppointmentsResponse = { appointments: Visit[] } | { error: string }
 
 // Makes %, _ and \ in user input match literally inside a LIKE pattern.
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -62,5 +63,34 @@ export function patientsRouter(pool: Pool): Router {
     if (!row) return void res.status(404).json({ error: 'Patient not found' });
     res.json({ patient: row as Patient }); // boundary: `as` tells tsc only; the SELECT column list must match Patient
   });
+
+  // GET: /api/patients/:id/appointments
+  router.get('/patients/:id/appointments', async(req: Request<{ id: string}>, res: Response<AppointmentsResponse>) => {
+    const patientId = req.params.id;
+    // validate params
+    if (!/^[0-9]+$/.test(patientId)) {
+      return res.status(400).json({ error: 'Invalid patient id parameter'})
+    }
+
+    // fetch patient and appointments
+    const [patientResult] = await pool.query<RowDataPacket[]>(
+      `SELECT * FROM patients WHERE id = ?`, [patientId]
+    );
+    if (!patientResult[0])
+      return res.status(404).json({ error: 'Patient not found'});
+
+    const [appointmentResult] = await pool.query<RowDataPacket[]>(
+      `SELECT
+        id,
+        patient_id as patientId,
+        reason,
+        date_format(scheduled_at, '%Y-%m-%d %H:%i:%s') as scheduledAt,
+        status
+       FROM appointments WHERE patient_id = ? ORDER by scheduled_at, id`,
+       [patientId]
+    );
+    return res.status(200).json({ appointments: appointmentResult as Visit[]})
+  });
+
   return router;
 }
