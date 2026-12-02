@@ -54,3 +54,33 @@ test('database down returns JSON 500', async () => {
   expect(res.status).toBe(500);
   expect(res.body).toEqual({ error: 'Internal error' });
 });
+
+test('GET /api/patients/1 returns Ann Becker', async () => {
+  const res = await request(app).get('/api/patients/1');
+  expect(res.status).toBe(200);
+  expect(res.body.patient.firstName).toBe('Ann');
+});
+
+test('GET /api/patients/9999 returns 404 with an error body', async () => {
+  const res = await request(app).get('/api/patients/9999');
+  expect(res.status).toBe(404);
+  expect(res.body).toEqual({ error: 'Patient not found' });
+});
+
+test('GET /api/patients/1abc returns 400', async () => {
+  const res = await request(app).get('/api/patients/1abc');
+  expect(res.status).toBe(400);
+  expect(res.body).toEqual({ error: 'Malformed request' });
+});
+
+test('GET /api/patients/1e0 returns 400', async () => {
+  const res = await request(app).get('/api/patients/1e0');
+  expect(res.status).toBe(400);
+  expect(res.body).toEqual({ error: 'Malformed request' });
+});
+
+test('GET /api/patients/0x3 returns 400', async () => {
+  const res = await request(app).get('/api/patients/0x3');
+  expect(res.status).toBe(400);
+  expect(res.body).toEqual({ error: 'Malformed request' });
+});

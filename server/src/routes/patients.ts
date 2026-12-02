@@ -48,6 +48,10 @@ export function patientsRouter(pool: Pool): Router {
   });
   // GET /api/patients/:id → 200 { patient: Patient } | 404 { error }
   router.get('/patients/:id', async (req: Request<{ id: string }>, res: Response<PatientResponse>) => {
+    // validate params
+    if (!/^[0-9]+$/.test(req.params.id)) {
+       return res.status(400).json({ error: 'Malformed request'});
+    }
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT id, first_name AS firstName, last_name AS lastName,
               DATE_FORMAT(date_of_birth, '%Y-%m-%d') AS dateOfBirth, email, phone
