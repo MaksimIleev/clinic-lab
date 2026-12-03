@@ -1,7 +1,8 @@
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { z } from 'zod';
 import { isRealDate, sendValidationError } from './validation.js';
+import type {  Visit, VisitStatus} from '../domain/types.js';
 
 const DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
@@ -19,6 +20,11 @@ const BookingSchema = z.object({
     .refine((s) => new Date(s).getTime() > Date.now(), 'Must be in the future'),
   reason: z.string().trim().max(255, 'At most 255 characters').optional(),
 });
+
+interface AppointmentsQuery {
+  status?: VisitStatus
+}
+export type AppointmentsResponse = { appointments: Visit[] } | { error: string }
 
 // POST /appointments → 201 { appointment } | 400 validation | 404 unknown patient | 409 same patient and time already booked.
 export function appointmentsRouter(pool: Pool): Router {
@@ -48,5 +54,45 @@ export function appointmentsRouter(pool: Pool): Router {
       appointment: { id: result.insertId, patientId, scheduledAt: when, reason, status: 'scheduled' },
     });
   });
+
+  /**
+   * GET /api/appointments?status='scheduled'|'completed'|'cancelled'|'no_show'
+   * Generic order: Request<Params, Res, Body, ReqQuery>
+   * */
+  router.get('/appointments', async(req: Request<{}, AppointmentsResponse, {}, AppointmentsQuery>, res: Response<AppointmentsResponse>) => {
+    const validStatuses: VisitStatus[] = ['scheduled', 'completed', 'cancelled', 'no_show'];
+
+    const statuses = [req.query.status].flat().filter(Boolean);
+
+    // Type predicate narrows `statuses` to `VisitStatus[]` if true
+    const areValidStatuses = statuses.every(
+      (s): s is VisitStatus => typeof s === 'string' && validStatuses.includes(s as VisitStatus)
+    );
+
+    if (!areValidStatuses) {
+      return res.status(400).json({
+        error: `Invalid status: '${statuses}'. Allowed statuses: ${validStatuses.join(', ')}`,
+      });
+    }
+
+    let whereClause: string = '';
+    if (statuses.length) {
+      whereClause += `WHERE status in (?)`
+    }
+
+    const [result] = await pool.query<RowDataPacket[]>(
+      `SELECT
+        id,
+        patient_id as patientId,
+        reason,
+        date_format(scheduled_at, '%Y-%m-%d %H:%i:%s') as scheduledAt,
+        status
+      FROM appointments ${whereClause}
+      ORDER BY scheduled_at, id
+      `, [statuses]
+    )
+    return res.status(200).json({ appointments: result as Visit[]})
+  })
+
   return router;
 }
