@@ -48,6 +48,13 @@ test('patient with appointments gets them in date order', async ({ request }) =>
   ]})
 });
 
+test('appointments come back by date, not by id', async ({ request }) => {
+  const res = await request.get('/api/patients/12/appointments');
+  expect(res.status()).toBe(200);
+  const { appointments } = await res.json();
+  expect(appointments.map((a: { id: number }) => a.id)).toEqual([16, 17, 15]);
+});
+
 test('patient with no appointments gets an empty list', async ({ request }) => {
   const res = await request.get('/api/patients/8/appointments');
   // status and body
