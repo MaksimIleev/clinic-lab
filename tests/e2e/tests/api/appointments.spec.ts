@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test';
+import { Visit, VisitStatus} from '../../../../server/src/domain/types'
+
+async function getAppointmentsByStatus(status: VisitStatus, appointments: Visit[]): Promise<Visit[]> {
+    return appointments.filter((a) => { return a.status === status });
+}
+
+test('status filter returns only that status', async ({ request }) => {
+  const res = await request.get('/api/appointments?status=completed');
+  // status, how many, and what must be true of every item
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  const appointments = body.appointments;
+  expect(appointments).toHaveLength(12);
+  const result: Visit[] = appointments as Visit[];
+  const areAllCompleted = result.every((a) => a.status === 'completed');
+  expect(areAllCompleted).toBeTruthy();
+});
+
+test('no filter returns every appointment', async ({ request }) => {
+  const res = await request.get('/api/appointments');
+  // status and how many
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  const appointments = body.appointments;
+  expect(appointments.length).toBeGreaterThanOrEqual(27);
+
+  // 12 'completed' when DB seeded
+  const completed = await getAppointmentsByStatus('completed', appointments);
+  expect(completed.length).toBeGreaterThanOrEqual(12);
+  expect(completed.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([1,3,5,6,8,10,14,17,19,22,25,27])
+  );
+
+  // 6 `scheduled` when DB seeded
+  const scheduled = await getAppointmentsByStatus('scheduled', appointments);
+  expect(scheduled.length).toBeGreaterThanOrEqual(6);
+  expect(scheduled.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([2,9,11,13,20,26])
+  );
+
+  // 5 `no_show` when DB seeded
+  const no_show = await getAppointmentsByStatus('no_show', appointments);
+  expect(no_show.length).toBeGreaterThanOrEqual(5);
+  expect(no_show.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([4,12,16,18,23])
+  );
+
+  // 4 `cancelled` when DB seeded
+  const cancelled = await getAppointmentsByStatus('cancelled', appointments);
+  expect(cancelled.length).toBeGreaterThanOrEqual(4);
+  expect(cancelled.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([7, 15, 21, 24])
+  );
+});
+
+test('unknown status is refused', async ({ request }) => {
+  const res = await request.get('/api/appointments?status=bogus');
+  // status and body
+  expect(res.status()).toBe(400);
+  const body = await res.json();
+  expect(body).toEqual({
+    error: `Invalid status: 'bogus'. Allowed statuses: scheduled, completed, cancelled, no_show`,
+  });
+});
+
+test('booking creates an appointment, and the same slot is refused', async ({ request }) => {
+  const intakeData = {
+    firstName: 'Test',
+    lastName: 'Person',
+    dateOfBirth: '1990-01-01',
+    sex: 'other',
+    email: `test_${Date.now()}@example.com`,
+    consentTreatment: true,
+  }
+  const intakeRes = await request.post('/api/intake', { data: intakeData });
+  expect(intakeRes.status()).toBe(201);
+  const res = await intakeRes.json();
+  const id = res.patientId;
+
+  const data = { patientId: id, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' };
+  const first = await request.post('/api/appointments', { data });
+  expect(first.status()).toBe(201);
+
+  const second = await request.post('/api/appointments', { data });
+  expect(second.status()).toBe(409);
+});
+
+test('booking for an unknown patient is 404', async ({ request }) => {
+  const res = await request.post('/api/appointments', {
+    data: { patientId: 9999, scheduledAt: '2031-02-10T10:00' },
+  });
+  // status and body
+  expect(res.status()).toBe(404);
+  expect(await res.json()).toEqual({ error: 'Patient not found' });
+});
+
+const data = [
+    {scheduledAt: '2020-12-31T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Must be in the future'}}},
+    {scheduledAt: '2031-12-31 23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Use the format YYYY-MM-DDTHH:mm'}}},
+    {scheduledAt: '2031-31-12T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Not a real date and time'}}},
+    {scheduledAt: '2031-02-30T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Not a real date and time'}}},
+    {scheduledAt: 0, response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+    {scheduledAt: null, response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+    {scheduledAt: '', response: {error: 'Validation failed', fields: { scheduledAt: 'Use the format YYYY-MM-DDTHH:mm'}}},
+    {response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+];
+for (const d of data) {
+    test (`booking with a '${d.scheduledAt}' time is 400 ${d.response.fields['scheduledAt']}`, async({ request }) => {
+      const res = await request.post('/api/appointments', {
+        data: { patientId: 1, scheduledAt: d.scheduledAt },
+      });
+      expect(res.status()).toBe(400);
+      expect(await res.json()).toEqual(d.response);
+    })
+}
