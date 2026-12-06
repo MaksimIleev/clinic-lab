@@ -85,3 +85,32 @@ test('booking creates an appointment, and the same slot is refused', async ({ re
   const second = await request.post('/api/appointments', { data });
   expect(second.status()).toBe(409);
 });
+
+test('booking for an unknown patient is 404', async ({ request }) => {
+  const res = await request.post('/api/appointments', {
+    data: { patientId: 9999, scheduledAt: '2031-02-10T10:00' },
+  });
+  // status and body
+  expect(res.status()).toBe(404);
+  expect(await res.json()).toEqual({ error: 'Patient not found' });
+});
+
+const data = [
+    {scheduledAt: '2020-12-31T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Must be in the future'}}},
+    {scheduledAt: '2031-12-31 23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Use the format YYYY-MM-DDTHH:mm'}}},
+    {scheduledAt: '2031-31-12T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Not a real date and time'}}},
+    {scheduledAt: '2031-02-30T23:59', response: {error: 'Validation failed', fields: { scheduledAt: 'Not a real date and time'}}},
+    {scheduledAt: 0, response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+    {scheduledAt: null, response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+    {scheduledAt: '', response: {error: 'Validation failed', fields: { scheduledAt: 'Use the format YYYY-MM-DDTHH:mm'}}},
+    {response: {error: 'Validation failed', fields: { scheduledAt: 'scheduledAt is required'}}},
+];
+for (const d of data) {
+    test (`booking with a '${d.scheduledAt}' time is 400 ${d.response.fields['scheduledAt']}`, async({ request }) => {
+      const res = await request.post('/api/appointments', {
+        data: { patientId: 1, scheduledAt: d.scheduledAt },
+      });
+      expect(res.status()).toBe(400);
+      expect(await res.json()).toEqual(d.response);
+    })
+}
