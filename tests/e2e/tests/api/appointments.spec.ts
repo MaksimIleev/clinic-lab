@@ -23,19 +23,35 @@ test('no filter returns every appointment', async ({ request }) => {
   expect(res.status()).toBe(200);
   const body = await res.json();
   const appointments = body.appointments;
-  expect(appointments).toHaveLength(27);
-  // 12 completed
-  expect(await getAppointmentsByStatus('completed', appointments))
-    .toHaveLength(12);
-  // 6 scheduled
-  expect(await getAppointmentsByStatus('scheduled', appointments))
-    .toHaveLength(6);
-  // 5 no_show
-  expect(await getAppointmentsByStatus('no_show', appointments))
-    .toHaveLength(5);
-  // 4 cancelled
-  expect(await getAppointmentsByStatus('cancelled', appointments))
-    .toHaveLength(4);
+  expect(appointments.length).toBeGreaterThanOrEqual(27);
+
+  // 12 'completed' when DB seeded
+  const completed = await getAppointmentsByStatus('completed', appointments);
+  expect(completed.length).toBeGreaterThanOrEqual(12);
+  expect(completed.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([1,3,5,6,8,10,14,17,19,22,25,27])
+  );
+
+  // 6 `scheduled` when DB seeded
+  const scheduled = await getAppointmentsByStatus('scheduled', appointments);
+  expect(scheduled.length).toBeGreaterThanOrEqual(6);
+  expect(scheduled.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([2,9,11,13,20,26])
+  );
+
+  // 5 `no_show` when DB seeded
+  const no_show = await getAppointmentsByStatus('no_show', appointments);
+  expect(no_show.length).toBeGreaterThanOrEqual(5);
+  expect(no_show.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([4,12,16,18,23])
+  );
+
+  // 4 `cancelled` when DB seeded
+  const cancelled = await getAppointmentsByStatus('cancelled', appointments);
+  expect(cancelled.length).toBeGreaterThanOrEqual(4);
+  expect(cancelled.map((c) => { return c.id })).toEqual(
+    expect.arrayContaining([7, 15, 21, 24])
+  );
 });
 
 test('unknown status is refused', async ({ request }) => {
@@ -49,8 +65,20 @@ test('unknown status is refused', async ({ request }) => {
 });
 
 test('booking creates an appointment, and the same slot is refused', async ({ request }) => {
-  const data = { patientId: 8, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' };
+  const intakeData = {
+    firstName: 'Test',
+    lastName: 'Person',
+    dateOfBirth: '1990-01-01',
+    sex: 'other',
+    email: `test_${Date.now()}@example.com`,
+    consentTreatment: true,
+  }
+  const intakeRes = await request.post('/api/intake', { data: intakeData });
+  expect(intakeRes.status()).toBe(201);
+  const res = await intakeRes.json();
+  const id = res.patientId;
 
+  const data = { patientId: id, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' };
   const first = await request.post('/api/appointments', { data });
   expect(first.status()).toBe(201);
 
