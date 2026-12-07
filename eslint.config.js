@@ -28,6 +28,14 @@ export default tseslint.config(
           message: 'Locate by data-testid only: use getByTestId(...).',
         },
       ],
+      // Core ESLint rule: ban importing specific names from a module
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@playwright/test', // the module being imported from
+          importNames: [ 'expect' ],
+          message: 'Page objects hold locators; put expect() in the spec (see CLAUDE.md).',
+        }],
+      }],
     },
   },
   {
