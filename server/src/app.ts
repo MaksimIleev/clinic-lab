@@ -7,6 +7,7 @@ import { patientsRouter } from './routes/patients.js';
 import { visitsRouter } from './routes/visits.js';
 import { frontDeskRouter } from './routes/frontDesk.js';
 import { loginRouter } from './routes/login.js';
+import { appointmentStatusRouter } from './routes/appointmentStatus.js';
 
 // Builds the API. New routers mount under /api the same way healthRouter does.
 export function createApp(deps: { pool: Pool }): Express {
@@ -21,6 +22,7 @@ export function createApp(deps: { pool: Pool }): Express {
   api.use(visitsRouter(deps.pool));
   api.use(frontDeskRouter(deps.pool));
   api.use(loginRouter(deps.pool));
+  api.use(appointmentStatusRouter(deps.pool));
   api.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
