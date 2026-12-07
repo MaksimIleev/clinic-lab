@@ -31,6 +31,29 @@ export default tseslint.config(
     },
   },
   {
+    files: ['tests/e2e/pages/*.ts'],
+    extends: [tseslint.configs.base],
+
+    // Type info for the e2e files: needed so the rule knows booking.book() returns a Promise
+    languageOptions: {
+      parserOptions: {
+        project: './tests/e2e/tsconfig.json',   // the tsconfig that includes tests/e2e
+        tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
+      },
+    },
+
+    rules: {
+      // Core ESLint rule: ban importing specific names from a module
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@playwright/test', // the module being imported from
+          importNames: [ 'expect' ],
+          message: 'Page objects hold locators; put expect() in the spec (see CLAUDE.md).',
+        }],
+      }],
+    },
+  },
+  {
     // Which files this block applies to: the backend code
     files: ['server/**/*.ts'],
 
