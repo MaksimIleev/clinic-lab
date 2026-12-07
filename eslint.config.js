@@ -28,6 +28,21 @@ export default tseslint.config(
           message: 'Locate by data-testid only: use getByTestId(...).',
         },
       ],
+    },
+  },
+  {
+    files: ['tests/e2e/pages/*.ts'],
+    extends: [tseslint.configs.base],
+
+    // Type info for the e2e files: needed so the rule knows booking.book() returns a Promise
+    languageOptions: {
+      parserOptions: {
+        project: './tests/e2e/tsconfig.json',   // the tsconfig that includes tests/e2e
+        tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
+      },
+    },
+
+    rules: {
       // Core ESLint rule: ban importing specific names from a module
       'no-restricted-imports': ['error', {
         paths: [{
