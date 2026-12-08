@@ -28,7 +28,6 @@ export function createApp(deps: { pool: Pool }): Express {
   app.use('/api', api);
   // Unexpected failures (for example the database being down) answer JSON, never a stack trace.
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
-    console.error(err);
     res.status(500).json({ error: 'Internal error' });
   };
   app.use(onError);

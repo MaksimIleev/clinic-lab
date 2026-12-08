@@ -5,6 +5,19 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
+    files: ['server/**/*.ts', 'tests/e2e/**/*.ts'],
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }]
+    }
+  },
+  {
+    files: ['server/**/*.ts', 'tests/e2e/**/*.ts'],
+    ignores: ['server/scripts/*.ts'],
+    rules: {
+      "no-console": "error"
+    }
+  },
+  {
     files: ['tests/e2e/**/*.ts'],
     extends: [tseslint.configs.base, playwright.configs['flat/recommended']],
 

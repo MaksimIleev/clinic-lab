@@ -16,7 +16,6 @@ test('POST /api/login 200', async () => {
     .post('/api/login')
     .send({ email: 'doctor1@example.com', password: 'test-password1' });
   expect(res.status).toEqual(200);
-  console.log(res.body.token);
   expect(res.body.token).not.toBeNull();
   expect(res.body.token).toHaveLength(32);
 });

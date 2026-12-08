@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { isRealDate, sendValidationError } from './validation.js';
 import type {  Visit, VisitStatus} from '../domain/types.js';
 
+export const VALID_STATUSES: VisitStatus[] = ['scheduled', 'completed', 'cancelled', 'no_show'];
 const DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 const BookingSchema = z.object({
@@ -25,6 +26,18 @@ interface AppointmentsQuery {
   status?: VisitStatus
 }
 export type AppointmentsResponse = { appointments: Visit[] } | { error: string }
+export type AppointmentStatusResponse = { appointment: Visit } | { error: string }
+
+const AppointmentStatusSchema = z.object({
+    status: z.enum(VALID_STATUSES, { error: 'Invalid status value'})
+});
+
+const ParamsSchema = z.object({
+    id: z.string()
+    .regex(/^\d+$/, { error: 'Malformed request'})
+    .transform((id) => Number(id))
+    .pipe(z.number().positive({error: 'Id cannot be 0'}))
+})
 
 // POST /appointments → 201 { appointment } | 400 validation | 404 unknown patient | 409 same patient and time already booked.
 export function appointmentsRouter(pool: Pool): Router {
@@ -60,18 +73,17 @@ export function appointmentsRouter(pool: Pool): Router {
    * Generic order: Request<Params, Res, Body, ReqQuery>
    * */
   router.get('/appointments', async(req: Request<{}, AppointmentsResponse, {}, AppointmentsQuery>, res: Response<AppointmentsResponse>) => {
-    const validStatuses: VisitStatus[] = ['scheduled', 'completed', 'cancelled', 'no_show'];
 
     const statuses = [req.query.status].flat().filter(Boolean);
 
     // Type predicate narrows `statuses` to `VisitStatus[]` if true
     const areValidStatuses = statuses.every(
-      (s): s is VisitStatus => typeof s === 'string' && validStatuses.includes(s as VisitStatus)
+      (s): s is VisitStatus => typeof s === 'string' && VALID_STATUSES.includes(s as VisitStatus)
     );
 
     if (!areValidStatuses) {
       return res.status(400).json({
-        error: `Invalid status: '${statuses}'. Allowed statuses: ${validStatuses.join(', ')}`,
+        error: `Invalid status: '${statuses}'. Allowed statuses: ${VALID_STATUSES.join(', ')}`,
       });
     }
 
@@ -93,6 +105,40 @@ export function appointmentsRouter(pool: Pool): Router {
     )
     return res.status(200).json({ appointments: result as Visit[]})
   })
+
+  // PATCH /api/appointments/:id/status
+  router.patch('/appointments/:id/status', async (req: Request<{id: string}>, res: Response<AppointmentStatusResponse>) => {
+    const parsedParam = ParamsSchema.safeParse(req.params);
+    if (!parsedParam.success) return sendValidationError(res, parsedParam.error)
+    const { id } = parsedParam.data;
+
+    const parsedBody = AppointmentStatusSchema.safeParse(req.body);
+    if (!parsedBody.success) return sendValidationError(res, parsedBody.error);
+    const { status } = parsedBody.data;
+
+    // get appointments from DB
+    const [rows] = await pool.query<RowDataPacket[]>(`SELECT * FROM appointments WHERE id = ?`, [id])
+    const row = rows[0];
+    if (!row)
+        return res.status(404).json({ error: 'Appointment not found'});
+
+    // update status
+    const [result] = await pool.query<ResultSetHeader>(`UPDATE appointments SET status = ? WHERE id = ?`, [status, id]);
+    if(result.affectedRows === 0 && row.status !== status)
+      return res.status(409).json({ error: 'Unable to update the status for this appointment'})
+
+    const [updated] = await pool.query<RowDataPacket[]>(`
+        SELECT
+        id,
+        patient_id as patientId,
+        reason,
+        date_format(scheduled_at, '%Y-%m-%d %H:%i:%s') as scheduledAt,
+        status
+        FROM appointments WHERE id = ?`, [id]);
+
+      // success
+      return res.status(200).json({ appointment: updated[0] as Visit })
+    })
 
   return router;
 }
