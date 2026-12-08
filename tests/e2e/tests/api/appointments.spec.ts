@@ -1,8 +1,44 @@
-import { expect, test } from '@playwright/test';
+import { APIRequestContext, expect, test } from '@playwright/test';
 import { Visit, VisitStatus} from '../../../../server/src/domain/types'
 
 async function getAppointmentsByStatus(status: VisitStatus, appointments: Visit[]): Promise<Visit[]> {
     return appointments.filter((a) => { return a.status === status });
+}
+
+type IntakeData = {
+    firstName: string,
+    lastName: string,
+    dateOfBirth: string,
+    sex: string,
+    email: string,
+    consentTreatment: boolean,
+}
+
+async function createIntake(request: APIRequestContext, intakeData?: IntakeData): Promise<{intakeId: string, patientId: string}> {
+  const data = {
+    firstName: intakeData?.firstName ?? 'Test',
+    lastName: intakeData?.lastName ?? 'Person',
+    dateOfBirth: intakeData?.dateOfBirth ?? '1990-01-01',
+    sex: intakeData?.sex ?? 'other',
+    email: intakeData?.email ?? `test_${Date.now()}@example.com`,
+    consentTreatment: intakeData?.consentTreatment ?? true,
+  }
+  const intakeRes = await request.post('/api/intake', { data });
+  expect(intakeRes.status()).toBe(201);
+  const res = await intakeRes.json();
+  return res;
+}
+
+type AppointmentData = {
+  patientId: string,
+  scheduledAt: string,
+  reason: string
+}
+async function createAppointment(request: APIRequestContext, data: AppointmentData): Promise<Visit> {
+  const appointment = await request.post('/api/appointments', { data });
+  expect(appointment.status()).toBe(201);
+  const json = await appointment.json();
+  return json.appointment as Visit
 }
 
 test('status filter returns only that status', async ({ request }) => {
@@ -114,3 +150,71 @@ for (const d of data) {
       expect(await res.json()).toEqual(d.response);
     })
 }
+
+test('PATCH /appointments/:id/status - 200', async({request}) => {
+  const intake = await createIntake(request);
+  const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  expect(res.status()).toBe(200);
+  const json = await res.json();
+  expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
+  expect(json.appointment.status, 'Updated appointment status').toBe('no_show')
+})
+
+test('PATCH /appointments/:id/status with {status: <same_status>  - 200', async({request}) => {
+  const intake = await createIntake(request);
+  const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
+  // First update
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  expect(res.status()).toBe(200);
+  const json = await res.json();
+  expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
+  expect(json.appointment.status, 'Updated appointment status').toBe('no_show')
+  // Second update
+  const res2 = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  expect(res2.status()).toBe(200);
+  const json2 = await res2.json();
+  expect(json2.appointment.id, 'Appointment id should match').toBe(appointment.id);
+  expect(json2.appointment.status, 'Updated appointment status').toBe('no_show')
+})
+
+
+test(`PATCH /appointments/:id/status with all statuses - 200`, async({request}) => {
+   const allowedStatuses = ['scheduled', 'completed', 'cancelled', 'no_show']
+   const intake = await createIntake(request);
+   const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
+   // update
+   for (const status of allowedStatuses) {
+      const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: status}});
+      expect(res.status()).toBe(200);
+      const json = await res.json();
+      expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
+      expect(json.appointment.status, 'Updated appointment status').toBe(status);
+   }
+})
+
+test('PATCH /appointments/1e3/status - 400 Malformed request', async({request}) => {
+  const res = await request.patch(`/api/appointments/1e3/status`, { data: { status: 'no_show'}});
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toEqual({ error: 'Validation failed', fields: { id: 'Malformed request'}});
+})
+
+test('PATCH /appointments/0/status - 400 Malformed request', async({request}) => {
+  const res = await request.patch(`/api/appointments/0/status`, { data: { status: 'no_show'}});
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toEqual({ error: 'Validation failed', fields: { id: 'Id cannot be 0'}});
+})
+
+test('PATCH /appointments/:id/status with { status: bogus} - 400 Invalid status value', async({request}) => {
+  const intake = await createIntake(request);
+  const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'bogus'}});
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toEqual({ error: 'Validation failed', fields: { status: 'Invalid status value'}});
+})
+
+test('PATCH /appointments/99999999999999999999/status - 404 Appointment not found', async({request}) => {
+  const res = await request.patch(`/api/appointments/99999999999999999999/status`, { data: { status: 'no_show'}});
+  expect(res.status()).toBe(404);
+  expect(await res.json()).toEqual({ error: 'Appointment not found'});
+})

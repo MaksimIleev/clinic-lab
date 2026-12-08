@@ -4,7 +4,6 @@ import { seedDb } from '../scripts/seed.js';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db/pool.js';
 import { count, testDb } from './helpers.js';
-import type { Visit } from '../../server/src/domain/types.js'
 
 const app = createApp({ pool: createPool(testDb) });
 const book = (body: object) => request(app).post('/api/appointments').send(body);

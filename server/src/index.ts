@@ -7,6 +7,7 @@ let config: AppConfig;
 try {
   config = loadConfig();
 } catch (err) {
+  // eslint-disable-next-line no-console
   console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 }
@@ -17,6 +18,7 @@ const app = createApp({ pool: createPool(config.db) });
 app.listen(config.port, (err) => {
   if (err) {
     const inUse = (err as NodeJS.ErrnoException).code === 'EADDRINUSE';
+    // eslint-disable-next-line no-console
     console.error(
       inUse
         ? `Port ${config.port} in use — stop the other server or set PORT in .env`
@@ -24,5 +26,6 @@ app.listen(config.port, (err) => {
     );
     process.exit(1);
   }
+  // eslint-disable-next-line no-console
   console.log(`API on http://localhost:${config.port}`);
 });
