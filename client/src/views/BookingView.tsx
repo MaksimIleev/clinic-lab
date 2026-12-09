@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiRequestError, bookAppointment, listPatients, type PatientListItem } from '../api';
+import InputField from '../components/InputField';
 
 export function BookingView() {
   const [patients, setPatients] = useState<PatientListItem[]>([]);
@@ -50,13 +51,13 @@ export function BookingView() {
         <p>
           <label>
             Date and time{' '}
-            <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} data-testid="booking-datetime" />
+            <InputField type='datetime-local' value={scheduledAt} onChange={setScheduledAt} testId='booking-datetime'/>
           </label>
         </p>
         <p>
           <label>
             Reason{' '}
-            <input type="text" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="booking-reason" />
+            <InputField type='text' value={reason} maxLength={255} onChange={setReason} testId='booking-reason'/>
           </label>
         </p>
         <button type="submit" data-testid="booking-submit">Book</button>
