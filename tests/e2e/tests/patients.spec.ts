@@ -23,3 +23,23 @@ test('seeded patients are listed by name', async ({ page }) => {
   await expect(patients.row(1)).toContainText('Ann Becker');
   await expect(patients.row(3)).toContainText("Sean O'Brien");
 });
+
+test('guardrail for a stale-search', async({ page }) => {
+  const patients = new PatientsPage(page);
+  await patients.goto();
+  await page.route(/q=Ann/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500)); // this one request waits 1.5 s
+    await route.continue();                                    // then goes to the real server
+  });
+  const reqAnn = page.waitForRequest(/q=Ann/);
+  const resAnn = page.waitForResponse(/q=Ann/);
+
+  await patients.search('Ann');
+  await reqAnn;
+
+  await patients.search('Ñúñez');
+
+  await expect(patients.row(2)).toContainText('Ñúñez');
+  await resAnn;
+  await expect(patients.rows).toHaveCount(1);
+})
