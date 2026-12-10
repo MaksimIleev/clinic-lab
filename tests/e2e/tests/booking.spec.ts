@@ -32,3 +32,27 @@ test('a time in the past is rejected', async ({ page }) => {
   await booking.book({ patientId: 5, scheduledAt: '2020-01-01T09:00' });
   await expect(booking.error).toContainText('Must be in the future');
 });
+
+test('verify submit button disabled while api state "submitting"', async({ page}) => {
+  let resolveRequest: () => void;
+  // set a promise to resolve
+  const requestGate = new Promise<void>((resolve) => {
+    // save a reference of the resolve() into outside variable that can trigger promise to resolve
+    resolveRequest = resolve;
+  });
+
+  await page.route('**/api/appointments*', async(route) => {
+    await requestGate; // wait untill resolveRequest is called
+    await route.continue();
+  })
+
+  const booking = new BookingPage(page);
+  await booking.goto();
+  await booking.book({ patientId: 5, scheduledAt: '2034-01-01T09:00' });
+  await expect(booking.submitButton).toBeDisabled();
+
+  resolveRequest!(); // route.continue() resume
+
+  await expect(booking.success).toHaveText('Booked for 2034-01-01 09:00:00');
+  await expect(booking.submitButton).toBeEnabled();
+})
