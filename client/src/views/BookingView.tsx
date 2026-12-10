@@ -2,34 +2,38 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiRequestError, bookAppointment, listPatients, type PatientListItem } from '../api';
 import InputField from '../components/InputField';
 
+type BookingState =
+    | { status: 'idle' }
+    | { status: 'submitting' }
+    | { status: 'success', scheduledAt: string }
+    | { status: 'error', message: string }
+
 export function BookingView() {
   const [patients, setPatients] = useState<PatientListItem[]>([]);
   const [patientId, setPatientId] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [reason, setReason] = useState('');
-  const [success, setSuccess] = useState('');
-  const [error, setError] = useState('');
+  const [state, setState] = useState<BookingState>({ status: 'idle' });
 
   useEffect(() => {
-    listPatients().then(setPatients).catch((err: Error) => setError(err.message));
+    listPatients().then(setPatients).catch((err: Error) => setState({ status: 'error', message: err.message }));
   }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setSuccess('');
-    setError('');
+    setState({ status: 'submitting' });
     try {
       const saved = await bookAppointment({
         patientId: Number(patientId),
         scheduledAt,
         ...(reason ? { reason } : {}),
       });
-      setSuccess(`Booked for ${saved.scheduledAt}`);
+      setState({ status: 'success', scheduledAt: saved.scheduledAt });
       setScheduledAt('');
       setReason('');
     } catch (err) {
       const fields = err instanceof ApiRequestError ? Object.values(err.fields) : [];
-      setError([(err as Error).message, ...fields.filter((f) => f !== (err as Error).message)].join(' — '));
+      setState({ status: 'error', message: [(err as Error).message, ...fields.filter((f) => f !== (err as Error).message)].join(' — ') })
     }
   }
 
@@ -60,10 +64,10 @@ export function BookingView() {
             <InputField type='text' value={reason} maxLength={255} onChange={setReason} testId='booking-reason'/>
           </label>
         </p>
-        <button type="submit" data-testid="booking-submit">Book</button>
+        <button disabled={state.status === 'submitting'} type="submit" data-testid="booking-submit">Book</button>
       </form>
-      {success && <p role="status" data-testid="booking-success">{success}</p>}
-      {error && <p role="alert" data-testid="booking-error">{error}</p>}
+      {state.status === 'success' && <p role="status" data-testid="booking-success">Booked for { state.scheduledAt }</p>}
+      {state.status === 'error' && <p role="alert" data-testid="booking-error">{ state.message }</p>}
     </section>
   );
 }
