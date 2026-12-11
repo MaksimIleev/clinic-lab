@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import type { PatientListItem } from '../src/api';
+import { sortByAppointmentsDesc, totalAppointments } from '../src/lib/patientStats';
+
+// Builds a fake patient with only the fields these tests care about.
+const p = (id: number, appointmentCount: number): PatientListItem => ({
+  id, firstName: 'Test', lastName: `Patient${id}`, dateOfBirth: '1990-01-01', email: null, phone: null, appointmentCount,
+});
+
+describe('totalAppointments', () => {
+  it('adds up appointmentCount across patients', () => {
+    expect(totalAppointments([p(1, 2), p(2, 0), p(3, 5)])).toBe(7);
+  });
+  it('is 0 for an empty list', () => {
+    expect(totalAppointments([])).toBe(0);
+  });
+});
+
+describe('sortByAppointmentsDesc', () => {
+  it('puts the most-booked patient first', () => {
+    expect(sortByAppointmentsDesc([p(1, 2), p(2, 0), p(3, 5)]).map((x) => x.id)).toEqual([3, 1, 2]);
+  });
+  it('does not change the input array', () => {
+    const input = [p(1, 2), p(2, 0), p(3, 5)];
+    const out = sortByAppointmentsDesc(input);
+    expect(input.map((x) => x.id)).toEqual([1, 2, 3]); // original order kept
+    expect(out).not.toBe(input);                       // a different array object
+  });
+});
