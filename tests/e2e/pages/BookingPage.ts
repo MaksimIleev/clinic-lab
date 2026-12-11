@@ -7,6 +7,7 @@ export class BookingPage {
   readonly submitButton: Locator;
   readonly success: Locator;
   readonly error: Locator;
+  readonly bookedRows: Locator;
 
   constructor(private readonly page: Page) {
     this.patientSelect = page.getByTestId('booking-patient');
@@ -15,6 +16,7 @@ export class BookingPage {
     this.submitButton = page.getByTestId('booking-submit');
     this.success = page.getByTestId('booking-success');
     this.error = page.getByTestId('booking-error');
+    this.bookedRows = page.getByTestId(/^booked-row-/);
   }
 
   async goto(): Promise<void> {
@@ -27,5 +29,11 @@ export class BookingPage {
     await this.datetimeInput.fill(input.scheduledAt);
     if (input.reason) await this.reasonInput.fill(input.reason);
     await this.submitButton.click();
+  }
+
+  async dismissBooked(index: number): Promise<void> {
+    await this.bookedRows.nth(index)
+      .getByTestId(/^booked-dismiss-/)
+      .click();
   }
 }
