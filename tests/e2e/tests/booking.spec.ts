@@ -56,3 +56,22 @@ test('verify submit button disabled while api state "submitting"', async({ page}
   await expect(booking.success).toHaveText('Booked for 2034-01-01 09:00:00');
   await expect(booking.submitButton).toBeEnabled();
 })
+
+test('dismiss booked appointment', async({ page }) => {
+  const booking = new BookingPage(page);
+  await booking.goto();
+  await booking.book({ patientId: 1, scheduledAt: '2039-02-06T05:00' });
+  await expect(booking.bookedRows).toHaveCount(1);
+  await booking.book({ patientId: 1, scheduledAt: '2039-03-06T05:00' });
+  await expect(booking.bookedRows).toHaveCount(2);
+
+
+  // dismiss
+  await booking.dismissBooked(0);
+  await expect(booking.bookedRows).toHaveCount(1);
+  await expect(booking.bookedRows).toContainText(/2039-03-06 05:00:00/);
+
+  // dismiss
+  await booking.dismissBooked(0);
+  await expect(booking.bookedRows).toHaveCount(0);
+})
