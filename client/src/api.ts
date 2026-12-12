@@ -1,3 +1,5 @@
+import type { Visit } from "../../server/src/domain/types";
+
 export type Health = { status: string; db: string };
 
 export type PatientListItem = {
@@ -54,6 +56,11 @@ export type BookingInput = { patientId: number; scheduledAt: string; reason?: st
 export async function bookAppointment(input: BookingInput): Promise<{ id: number; scheduledAt: string }> {
   const { appointment } = await postJson<{ appointment: { id: number; scheduledAt: string } }>('/api/appointments', input);
   return appointment;
+}
+
+export async function getPatientAppointments(id: number): Promise<Visit[]> {
+  const { appointments } = await request<{ appointments: Visit[]}>(`/api/patients/${id}/appointments`);
+  return appointments;
 }
 
 export type IntakeInput = {
