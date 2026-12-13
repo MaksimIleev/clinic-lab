@@ -23,6 +23,7 @@ export function firstUniqueLastName(patients: PatientListItem[]): number|null {
             map.set(lastName, [...value, p.id])
     }
     return [...map.entries()].filter(([, ids]) => ids.length === 1).map(([, ids]) => ids[0])[0] ?? null;
+
 }
 
 export function mostCommonFirstName(patients: PatientListItem[]): string | null {
