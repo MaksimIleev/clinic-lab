@@ -8,3 +8,9 @@ export function totalAppointments(patients: PatientListItem[]): number {
 export function sortByAppointmentsDesc(patients: PatientListItem[]): PatientListItem[] {
     return [...patients].sort((a,b) => b.appointmentCount - a.appointmentCount);
 }
+
+export function countMissingEmail(patients: PatientListItem[]): number {
+  return patients.reduce((count, patient) => {
+    return !patient.email ? count + 1 : count;
+}, 0);
+}
