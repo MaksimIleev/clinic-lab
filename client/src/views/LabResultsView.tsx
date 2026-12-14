@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listPatients, getPatientLabResults, type PatientListItem } from '../api';
-import { LabResult } from '../../../server/src/domain/types';
+import type { LabResult } from '../../../server/src/domain/types';
 import { LabResultsTable } from '../components/LabResultsTable';
 
 type PatientsState =
@@ -44,7 +44,7 @@ export function LabResultsView() {
               onChange={(e) => setPatientId(Number(e.target.value))}
               data-testid="lab-patient">
                 <option value="">Select a patient...</option>
-                {patients && patients.map((p) => (
+                {patients.map((p) => (
                     <option key={p.id} value={p.id}>{p.firstName} {p.lastName} - ({p.id})</option>
                   ))}
             </select>
@@ -53,6 +53,7 @@ export function LabResultsView() {
 
     return (
         <section>
+            <h2>Lab Results</h2>
             {selectPatient()}
             {state.status === 'loading' && <p data-testid="lab-results-loading">Loading…</p>}
             {state.status === 'error' && <p role="alert" data-testid="lab-results-error">{state.message}</p>}
