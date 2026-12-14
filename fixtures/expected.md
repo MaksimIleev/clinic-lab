@@ -68,3 +68,17 @@ patients give the same rows, ids and values on every run. Dates are fixed in 203
 - Every appointment, reminder and payment points at an existing parent (foreign keys).
 - Running the seed twice gives identical rows (it resets first, and `faker.seed(42)` is applied inside `buildDataset()`).
 - If you upgrade `@faker-js/faker`, the generated rows can change: re-run the seed, update the numbers here, and let the test tell you what moved.
+
+## Lab results (added 2026-12-13, V3)
+
+`lab_results` holds 5 planted rows (no Faker rows, so nothing above changes). `GET /api/patients/:id/lab-results` returns them.
+
+| patient | appointment | test | value | unit | status | why it is there |
+|---|---|---|---|---|---|---|
+| 1 Ann Becker | 1 | Hemoglobin A1c | 5.4 | % | final | decimal value |
+| 1 Ann Becker | 1 | LDL cholesterol | 128 | mg/dL | final | |
+| 4 Maria-José | 6 | Hemoglobin | 13.1 | g/dL | corrected | non-final status |
+| 4 Maria-José | 6 | Ferritin | **NULL** | ng/mL | pending | **NULL value** (render must not crash) |
+| 4 Maria-José | 6 | Vitamin D | 31.5 | ng/mL | final | |
+
+Patient 8 (Olga) has none: the empty state.

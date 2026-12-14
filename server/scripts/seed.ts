@@ -58,6 +58,17 @@ const PLANTED_PAYMENTS = [
   [10, 6000, 'pending', null], // no provider ref yet
 ] as const;
 
+// [appointment position, test_name, value, unit, status] — planted only (no Faker calls, so generated rows stay identical).
+// Patient 1 (appointment 1): two final results. Patient 4 (appointment 6): final, corrected, and a pending one with NULL value.
+// Patient 8 has no appointments, so no results: the empty state.
+const PLANTED_LAB_RESULTS = [
+  [1, 'Hemoglobin A1c', 5.4, '%', 'final'],
+  [1, 'LDL cholesterol', 128, 'mg/dL', 'final'],
+  [6, 'Hemoglobin', 13.1, 'g/dL', 'corrected'],
+  [6, 'Ferritin', null, 'ng/mL', 'pending'], // NULL value while pending
+  [6, 'Vitamin D', 31.5, 'ng/mL', 'final'],
+] as const;
+
 const salt1 = randomBytes(16).toString('hex');
 const salt2 = randomBytes(16).toString('hex');
 const salt3 = randomBytes(16).toString('hex');
@@ -77,7 +88,7 @@ const PAYMENT_STATUSES = ['pending', 'succeeded', 'failed', 'refunded'] as const
 const REMINDER_STATUSES = ['queued', 'sent', 'delivered', 'failed'] as const;
 
 type Row = (string | number | null)[];
-export type Dataset = { patients: Row[]; appointments: Row[]; reminders: Row[]; payments: Row[], users: Row[] };
+export type Dataset = { patients: Row[]; appointments: Row[]; reminders: Row[]; payments: Row[], users: Row[]; labResults: Row[] };
 
 // MySQL DATETIME text built in UTC, so the rows do not depend on the machine's timezone.
 const sqlDateTime = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
@@ -90,6 +101,7 @@ export function buildDataset(): Dataset {
   const reminders: Row[] = [];
   const payments: Row[] = PLANTED_PAYMENTS.map((p) => [...p]);
   const users: Row[] = PLANTED_USERS.map((u) => [...u]);
+  const labResults: Row[] = PLANTED_LAB_RESULTS.map((l) => [...l]);
 
   const reminderFor = (apptPos: number, status: string, sentAt: string | null) => {
     const [patientPos, when] = appointments[apptPos - 1] as [number, string];
@@ -122,7 +134,7 @@ export function buildDataset(): Dataset {
       }
     }
   }
-  return { patients, appointments, reminders, payments, users };
+  return { patients, appointments, reminders, payments, users, labResults };
 }
 
 // Resets the lab database (refuses non-local targets), inserts the dataset, returns row counts.
@@ -137,6 +149,7 @@ export async function seedDb(db: DbConfig, opts: { waitMs?: number } = {}): Prom
     await conn.query('INSERT INTO sms_reminders (appointment_id, to_phone, body, status, sent_at) VALUES ?', [data.reminders]);
     await conn.query('INSERT INTO payments (appointment_id, amount_cents, status, provider_ref) VALUES ?', [data.payments]);
     await conn.query('INSERT INTO users (id, email, role, password_salt, password_hash) VALUES ?', [data.users]);
+    await conn.query('INSERT INTO lab_results (appointment_id, test_name, value, unit, status) VALUES ?', [data.labResults]);
     await conn.commit();
 
     const counts = {} as SeedCounts;

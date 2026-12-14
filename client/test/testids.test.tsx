@@ -4,6 +4,9 @@ import { App } from '../src/App';
 import { BookingView } from '../src/views/BookingView';
 import { IntakeView } from '../src/views/IntakeView';
 import { PatientsView } from '../src/views/PatientsView';
+import { LabResultsView } from '../src/views/LabResultsView';
+import { LabResultsTable } from '../src/components/LabResultsTable';
+import type { LabResult } from '../../server/src/domain/types';
 
 beforeAll(() => {
   vi.stubGlobal('window', { location: { hash: '' } }); // App reads the hash while rendering
@@ -15,15 +18,15 @@ const duplicates = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== 
 const controlsIn = (markup: string) => markup.match(/<(input|select|textarea|button|a)\b[^>]*>/g) ?? [];
 
 test('every input, select, textarea, button and anchor has a data-testid', () => {
-  const controls = [App, PatientsView, BookingView, IntakeView].flatMap((C) => controlsIn(html(C)));
+  const controls = [App, PatientsView, BookingView, IntakeView, LabResultsView].flatMap((C) => controlsIn(html(C)));
   expect(controls.length).toBeGreaterThan(20);
   for (const tag of controls) expect(tag, tag).toMatch(/data-testid="[^"]+"/);
 });
 
 test('no data-testid appears twice, within a view or across the app', () => {
-  for (const C of [App, PatientsView, BookingView, IntakeView]) expect(duplicates(idsIn(html(C)))).toEqual([]);
+  for (const C of [App, PatientsView, BookingView, IntakeView, LabResultsView]) expect(duplicates(idsIn(html(C)))).toEqual([]);
   // App already contains the patients view, so combine App + booking + intake.
-  expect(duplicates([App, BookingView, IntakeView].flatMap((C) => idsIn(html(C))))).toEqual([]);
+  expect(duplicates([App, BookingView, IntakeView, LabResultsView].flatMap((C) => idsIn(html(C))))).toEqual([]);
 });
 
 test('the intake form has at least 12 fields', () => {
@@ -41,4 +44,28 @@ test('the intake form exposes the ids the page objects rely on', () => {
     'intake-email', 'intake-phone', 'intake-address', 'intake-city', 'intake-postal-code',
     'intake-insurance', 'intake-allergies', 'intake-consent', 'intake-submit',
   ]) expect(ids).toContain(id);
+});
+
+// Seeded patient 4 (fixtures/expected.md, "Lab results"). Rendered WITH rows: a view's first render has none,
+// because Effects don't run in renderToStaticMarkup, so row-level ids would never be checked otherwise.
+const PATIENT_4_RESULTS: LabResult[] = [
+  { id: 3, visitId: 6, testName: 'Hemoglobin', value: 13.1, unit: 'g/dL', status: 'corrected' },
+  { id: 4, visitId: 6, testName: 'Ferritin', value: null, unit: 'ng/mL', status: 'pending' },
+  { id: 5, visitId: 6, testName: 'Vitamin D', value: 31.5, unit: 'ng/mL', status: 'final' },
+];
+
+test('the lab results table, rendered with rows, exposes the row ids and shows a pending value as a dash', () => {
+  const markup = renderToStaticMarkup(<LabResultsTable results={PATIENT_4_RESULTS} />);
+  const ids = idsIn(markup);
+  for (const id of ['lab-results-table', 'lab-pending-count', 'lab-row-3', 'lab-row-4', 'lab-row-5', 'lab-value-3', 'lab-value-4', 'lab-value-5']) {
+    expect(ids).toContain(id);
+  }
+  expect(duplicates(ids)).toEqual([]);
+  for (const tag of controlsIn(markup)) expect(tag, tag).toMatch(/data-testid="[^"]+"/);
+  expect(markup).toMatch(/data-testid="lab-value-4"[^>]*>—</); // pending: value is null
+  expect(markup).toMatch(/data-testid="lab-pending-count"[^>]*>1 pending</);
+});
+
+test('the lab results view exposes the patient picker before any data loads', () => {
+  expect(idsIn(renderToStaticMarkup(<LabResultsView />))).toContain('lab-patient');
 });

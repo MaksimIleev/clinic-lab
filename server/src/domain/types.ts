@@ -20,4 +20,4 @@ export type Visit = {id: number, patientId: number, scheduledAt: string, reason:
 
 export type LabResultStatus = 'pending' | 'final' | 'corrected';
 
-export type LabResult = {id: number, visitId: number, testName: string, value: number, unit: string, status: LabResultStatus}
+export type LabResult = {id: number, visitId: number, testName: string, value: number | null, unit: string, status: LabResultStatus}
