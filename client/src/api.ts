@@ -41,8 +41,8 @@ export async function getHealth(): Promise<Health> {
   return (await res.json()) as Health;
 }
 
-export async function listPatients(q = ''): Promise<PatientListItem[]> {
-  const { patients } = await request<{ patients: PatientListItem[] }>(`/api/patients?q=${encodeURIComponent(q)}`);
+export async function listPatients(q = '', signal?: AbortSignal): Promise<PatientListItem[]> {
+  const { patients } = await request<{ patients: PatientListItem[] }>(`/api/patients?q=${encodeURIComponent(q)}`, { signal });
   return patients;
 }
 

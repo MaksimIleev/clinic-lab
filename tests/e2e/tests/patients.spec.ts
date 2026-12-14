@@ -32,7 +32,7 @@ test('guardrail for a stale-search', async({ page }) => {
     await route.continue();                                    // then goes to the real server
   });
   const reqAnn = page.waitForRequest(/q=Ann/);
-  const resAnn = page.waitForResponse(/q=Ann/);
+  const cancelledAnn = page.waitForEvent('requestfailed', (request) => request.url().includes('q=Ann'));
 
   await patients.search('Ann');
   await reqAnn;
@@ -40,6 +40,6 @@ test('guardrail for a stale-search', async({ page }) => {
   await patients.search('Ñúñez');
 
   await expect(patients.row(2)).toContainText('Ñúñez');
-  await resAnn;
+  await cancelledAnn;
   await expect(patients.rows).toHaveCount(1);
 })
