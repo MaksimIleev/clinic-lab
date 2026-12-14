@@ -1,0 +1,33 @@
+import { Router, type Request, type Response } from 'express';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { LabResult } from '../domain/types.js';
+
+type LabResultsResponse = { labResults: LabResult[] } | { error: string };
+
+// GET /api/patients/:id/lab-results — every lab result from that patient's appointments.
+// 400 for a malformed id, 404 for an unknown patient, 200 with [] for a patient with no results.
+export function labResultsRouter(pool: Pool): Router {
+  const router = Router();
+
+  router.get('/patients/:id/lab-results', async (req: Request<{ id: string }>, res: Response<LabResultsResponse>) => {
+    const patientId = req.params.id;
+    if (!/^[0-9]+$/.test(patientId)) return void res.status(400).json({ error: 'Invalid patient id parameter' });
+
+    const [patients] = await pool.query<RowDataPacket[]>('SELECT id FROM patients WHERE id = ?', [patientId]);
+    if (!patients[0]) return void res.status(404).json({ error: 'Patient not found' });
+
+    // mysql2 returns DECIMAL as a string ('5.40'); CAST ... AS DOUBLE makes it a JSON number. NULL stays NULL.
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT l.id, l.appointment_id AS visitId, l.test_name AS testName,
+              CAST(l.value AS DOUBLE) AS value, l.unit, l.status
+         FROM lab_results l
+         JOIN appointments a ON a.id = l.appointment_id
+        WHERE a.patient_id = ?
+        ORDER BY a.scheduled_at, l.id`,
+      [patientId],
+    );
+    res.json({ labResults: rows as LabResult[] }); // boundary: `as` tells tsc only; the column list must match LabResult
+  });
+
+  return router;
+}

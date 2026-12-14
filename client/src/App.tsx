@@ -3,11 +3,12 @@ import { getHealth } from './api';
 import { BookingView } from './views/BookingView';
 import { IntakeView } from './views/IntakeView';
 import { PatientsView } from './views/PatientsView';
+import { LabResultsView } from './views/LabResultsView';
 
-type Route = 'patients' | 'book' | 'intake';
+type Route = 'patients' | 'book' | 'intake' | 'results';
 const parseRoute = (): Route => {
   const r = window.location.hash.replace(/^#\//, '');
-  return r === 'book' || r === 'intake' ? r : 'patients';
+  return r === 'book' || r === 'intake' || r === 'results' ? r : 'patients';
 };
 
 export function App() {
@@ -33,11 +34,13 @@ export function App() {
       <nav>
         <a href="#/patients" data-testid="nav-patients">Patients</a>{' '}
         <a href="#/book" data-testid="nav-book">Book appointment</a>{' '}
-        <a href="#/intake" data-testid="nav-intake">New patient intake</a>
+        <a href="#/intake" data-testid="nav-intake">New patient intake</a>{' '}
+        <a href="#/results" data-testid="nav-results">Lab Results</a>
       </nav>
       {route === 'patients' && <PatientsView />}
       {route === 'book' && <BookingView />}
       {route === 'intake' && <IntakeView />}
+      {route === 'results' && <LabResultsView />}
     </main>
   );
 }
