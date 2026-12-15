@@ -24,7 +24,7 @@ export default tseslint.config(
     // Type info for the e2e files: needed so the rule knows booking.book() returns a Promise
     languageOptions: {
       parserOptions: {
-        project: './tests/e2e/tsconfig.json',   // the tsconfig that includes tests/e2e
+        projectService: true,                   // nearest tsconfig per file; lints the text it is given (stdin = staged content), not the disk copy
         tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
       },
     },
@@ -50,7 +50,7 @@ export default tseslint.config(
     // Type info for the e2e files: needed so the rule knows booking.book() returns a Promise
     languageOptions: {
       parserOptions: {
-        project: './tests/e2e/tsconfig.json',   // the tsconfig that includes tests/e2e
+        projectService: true,                   // nearest tsconfig per file; lints the text it is given (stdin = staged content), not the disk copy
         tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
       },
     },
@@ -77,7 +77,7 @@ export default tseslint.config(
     // svc.send is a *method*, which only the TypeScript compiler knows.
     languageOptions: {
       parserOptions: {
-        project: './tsconfig.server.json',      // the tsconfig whose "include" has "server"
+        projectService: true,                   // nearest tsconfig per file; lints the text it is given (stdin = staged content), not the disk copy
         tsconfigRootDir: import.meta.dirname,   // resolve that path from this file's folder
       },
     },

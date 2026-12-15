@@ -1,0 +1,64 @@
+# Runs on every PR into main and every push to main.
+# lint.yml stays separate; this workflow checks types and runs every test suite.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # A throwaway MySQL 8.0 next to the job, with the same fake values as .env.example.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: clinic_lab
+          MYSQL_USER: clinic
+          MYSQL_PASSWORD: clinic_dev_pw
+          MYSQL_ROOT_PASSWORD: root_dev_pw
+        ports:
+          - 3307:3306 # host port 3307, like docker-compose.yml
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_dev_pw"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # .env is git-ignored; the example holds fake local-only values that match the service above.
+      - run: cp .env.example .env
+
+      - name: Typecheck (server, client, e2e)
+        run: npm run typecheck
+
+      # Vitest wipes clinic_lab, so it runs before Playwright (whose global setup re-seeds).
+      - name: Unit and API tests (Vitest)
+        run: npx vitest run
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # webServer in playwright.config.ts starts `npm run dev` itself.
+      - name: End-to-end tests (Playwright)
+        run: npx playwright test --reporter=list,html
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
