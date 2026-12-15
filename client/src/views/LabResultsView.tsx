@@ -53,7 +53,7 @@ export function LabResultsView() {
 
     return (
         <section>
-            <h2>Lab Results</h2>
+            <h2>Lab results</h2>
             {selectPatient()}
             {state.status === 'loading' && <p data-testid="lab-results-loading">Loading…</p>}
             {state.status === 'error' && <p role="alert" data-testid="lab-results-error">{state.message}</p>}

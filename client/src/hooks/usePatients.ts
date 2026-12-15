@@ -10,17 +10,17 @@ export default function usePatients(q: string): PatientsState {
     const [state, setState] = useState<PatientsState>({ status: 'loading'})
 
     useEffect(() => {
-        let current = true;
+        const controller = new AbortController();
         const timer = setTimeout(() => {
-        listPatients(q)
+        listPatients(q, controller.signal)
             .then((list) => {
-            if (!current) return;
+            if (controller.signal.aborted) return;
             setState({status: 'success', patients: list});
             })
-            .catch((err: Error) => current && setState({ status: 'error', message: err.message }));
+            .catch((err: Error) => !controller.signal.aborted && setState({ status: 'error', message: err.message }));
         }, 250);
         return () => {
-        current = false;
+        controller.abort();
         clearTimeout(timer);
         };
     }, [q]);

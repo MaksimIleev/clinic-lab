@@ -16,6 +16,7 @@ export function PatientsView() {
         onChange={(e) => setQ(e.target.value)}
         data-testid="patient-search"
       />
+      {state.status === 'loading' && <p role="status" data-testid="patients-loading">Loading...</p>}
       {state.status === 'error' && <p role="alert" data-testid="patients-error">{state.message}</p>}
       {state.status === 'success' && state.patients.length === 0 && <p data-testid="patients-empty">No patients found.</p>}
       {state.status === 'success' && state.patients.length > 0 && (

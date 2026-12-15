@@ -30,7 +30,8 @@ test('a time in the past is rejected', async ({ page }) => {
   const booking = new BookingPage(page);
   await booking.goto();
   await booking.book({ patientId: 5, scheduledAt: '2020-01-01T09:00' });
-  await expect(booking.error).toContainText('Must be in the future');
+  await expect(booking.errorScheduledAt).toContainText('Must be in the future');
+  await expect(booking.error).toContainText('Validation failed');
 });
 
 test('verify submit button disabled while api state "submitting"', async({ page}) => {
@@ -75,3 +76,56 @@ test('dismiss booked appointment', async({ page }) => {
   await booking.dismissBooked(0);
   await expect(booking.bookedRows).toHaveCount(0);
 })
+
+const data = [
+  {
+    name: 'patientId error',
+    input: {
+      status: 400,
+      json: { error: 'Validation failed', fields: { patientId: 'Patient is required' }},
+    },
+     expected: { patientId: ['Patient is required'], reason: [], scheduledAt: [] },
+  },
+  {
+    name: 'scheduledAt error',
+    input: {
+      status: 400,
+      json: { error: 'Validation failed', fields: { scheduledAt: 'Date is required' }},
+    },
+    expected: { scheduledAt: ['Date is required'], reason: [], patientId: [] },
+  },
+  {
+    name: 'reason error',
+    input: {
+      status: 400,
+      json: { error: 'Validation failed', fields: { reason: 'At most 255 characters' }},
+    },
+    expected: { reason: ['At most 255 characters'], scheduledAt: [], patientId: [] },
+  },
+  {
+    name: 'All errors',
+    input: {
+      status: 400,
+      json: { error: 'Validation failed', fields: { patientId: 'Patient is required', scheduledAt: 'Date is required',  reason: 'At most 255 characters' }},
+    },
+    expected: { reason: ['At most 255 characters'], scheduledAt: ['Date is required'], patientId: ['Patient is required'] }
+  }
+]
+
+for (const d of data) {
+  test(d.name, async({ page })=> {
+    const booking = new BookingPage(page);
+    await booking.goto();
+
+    await page.route('**/api/appointments', async(route) => {
+      await route.fulfill(d.input);
+    })
+
+    // route intercepted and mocked above
+    await booking.submitButton.click();
+
+    await expect(booking.errorPatientId).toHaveText(d.expected.patientId);
+    await expect(booking.errorScheduledAt).toHaveText(d.expected.scheduledAt);
+    await expect(booking.errorReason).toHaveText(d.expected.reason);
+  })
+}
