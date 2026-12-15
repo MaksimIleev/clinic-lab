@@ -1,0 +1,151 @@
+/* ClinicLab: one plain stylesheet. Styles the semantic elements the views already use
+   (header, nav, section, form, label, table), so no view needs class names. */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f7fa, #0f1419);
+  --card: light-dark(#ffffff, #171e26);
+  --ink: light-dark(#18212b, #e6ebf1);
+  --muted: light-dark(#5b6876, #9aa7b4);
+  --line: light-dark(#dfe4ea, #2a3440);
+  --field-line: light-dark(#b9c2cc, #3b4754); /* form controls: a step stronger than card borders */
+  --accent: light-dark(#0f6e7a, #4fc3cf);
+  --accent-ink: light-dark(#ffffff, #062b30);
+  --ok: light-dark(#1b6e3a, #6fd39a);
+  --ok-bg: light-dark(#e6f4ea, #10291a);
+  --err: light-dark(#b3261e, #ff8a80);
+  --err-bg: light-dark(#fce8e6, #3a1412);
+  --radius: 8px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+/* Header: title, API health, navigation */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+}
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+nav a {
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+nav a:hover { background: var(--bg); }
+nav a[aria-current='page'] { background: var(--accent); color: var(--accent-ink); }
+nav a[target='_blank'] { margin-left: auto; color: var(--accent); } /* patient-facing link, set apart from staff pages */
+
+/* Patient-facing layout (#/intake): narrower, no staff navigation */
+main[data-layout='patient'] { max-width: 640px; }
+h2 + p { color: var(--muted); margin: -8px 0 16px; } /* intro line under a heading */
+
+/* Each view is a card */
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 24px 24px;
+}
+section section { border: 0; padding: 0; margin-top: 16px; } /* panels inside a view */
+h2 { font-size: 1.25rem; margin: 0 0 16px; }
+
+/* Forms: label text above its control; radio and checkbox stay inline */
+form { display: grid; gap: 14px; max-width: 520px; }
+form p { margin: 0; }
+label { display: grid; gap: 4px; font-weight: 500; font-size: 0.95rem; }
+label:has(> input[type='radio']),
+label:has(> input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  margin-right: 14px;
+}
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0; }
+legend { font-weight: 500; font-size: 0.95rem; padding: 0 4px; }
+
+input:not([type='radio']):not([type='checkbox']),
+select,
+textarea {
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  width: 100%;
+}
+textarea { min-height: 80px; resize: vertical; }
+section > input,
+section > select { max-width: 360px; margin-bottom: 16px; } /* search box, patient picker */
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, nav a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  justify-self: start;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+li button { padding: 4px 10px; font-weight: 500; background: transparent; color: var(--accent); border: 1px solid var(--line); }
+
+/* Messages */
+[role='status'] { color: var(--ok); background: var(--ok-bg); padding: 8px 12px; border-radius: 6px; }
+p[role='alert'] { color: var(--err); background: var(--err-bg); padding: 8px 12px; border-radius: 6px; }
+span[role='alert'] { display: block; color: var(--err); font-size: 0.875rem; margin-top: 4px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tbody tr:hover { background: var(--bg); }
+
+ul { padding-left: 0; list-style: none; display: grid; gap: 6px; }
+li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; }
+
+@media (max-width: 640px) {
+  main { padding: 16px 12px 32px; }
+  section { padding: 16px; }
+  table { display: block; overflow-x: auto; }
+}

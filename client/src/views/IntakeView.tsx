@@ -49,7 +49,7 @@ export function IntakeView() {
     for (const [key, value] of Object.entries(v)) if (key !== 'consentTreatment' && value !== '') body[key] = value;
     try {
       const saved = await submitIntake({ ...(body as Partial<IntakeInput>) } as IntakeInput);
-      setSuccess(`Patient #${saved.patientId} registered`);
+      setSuccess(`Thank you, you're registered (patient #${saved.patientId}). The clinic will review your answers before your visit.`);
       setV(EMPTY);
     } catch (caught) {
       const e2 = caught as Error;
@@ -60,7 +60,8 @@ export function IntakeView() {
 
   return (
     <section>
-      <h2>New patient intake</h2>
+      <h2>Before your first visit</h2>
+      <p>Tell us about yourself so the clinic can prepare for your visit.</p>
       <form onSubmit={onSubmit} noValidate data-testid="intake-form">
         <p><label>First name <input type="text" value={v.firstName} onChange={set('firstName')} data-testid="intake-first-name" /></label> {err('firstName')}</p>
         <p><label>Last name <input type="text" value={v.lastName} onChange={set('lastName')} data-testid="intake-last-name" /></label> {err('lastName')}</p>
