@@ -6,7 +6,7 @@ type BookingState =
     | { status: 'idle' }
     | { status: 'submitting' }
     | { status: 'success', scheduledAt: string }
-    | { status: 'error', message: string }
+    | { status: 'error', message: string, fields: Record<string, string> }
 
 type BookedItem = {
   id: number;
@@ -23,7 +23,7 @@ export function BookingView() {
   const [recent, setRecent] = useState<BookedItem[]>([]);
 
   useEffect(() => {
-    listPatients().then(setPatients).catch((err: Error) => setState({ status: 'error', message: err.message }));
+    listPatients().then(setPatients).catch((err: Error) => setState({ status: 'error', message: err.message, fields: {} }));
   }, []);
 
   async function onSubmit(e: FormEvent) {
@@ -46,8 +46,8 @@ export function BookingView() {
       setScheduledAt('');
       setReason('');
     } catch (err) {
-      const fields = err instanceof ApiRequestError ? Object.values(err.fields) : [];
-      setState({ status: 'error', message: [(err as Error).message, ...fields.filter((f) => f !== (err as Error).message)].join(' — ') })
+      const fields = err instanceof ApiRequestError ? err.fields : {};
+      setState({ status: 'error', message: (err as Error).message, fields })
     }
   }
 
@@ -69,18 +69,27 @@ export function BookingView() {
               ))}
             </select>
           </label>
+          {state.status === 'error' && state.fields.patientId &&
+            <span role="alert" data-testid="booking-error-patient-id">{state.fields.patientId}</span>
+          }
         </p>
         <p>
           <label>
             Date and time{' '}
             <InputField type='datetime-local' value={scheduledAt} onChange={setScheduledAt} testId='booking-datetime'/>
           </label>
+          {state.status === 'error' && state.fields.scheduledAt &&
+            <span role="alert" data-testid="booking-error-scheduled-at">{state.fields.scheduledAt}</span>
+          }
         </p>
         <p>
           <label>
             Reason{' '}
             <InputField type='text' value={reason} maxLength={255} onChange={setReason} testId='booking-reason'/>
           </label>
+          {state.status === 'error' && state.fields.reason &&
+            <span role="alert" data-testid="booking-error-reason">{state.fields.reason}</span>
+          }
         </p>
         <button disabled={state.status === 'submitting'} type="submit" data-testid="booking-submit">Book</button>
       </form>

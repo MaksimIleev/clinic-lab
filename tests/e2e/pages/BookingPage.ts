@@ -7,6 +7,9 @@ export class BookingPage {
   readonly submitButton: Locator;
   readonly success: Locator;
   readonly error: Locator;
+  readonly errorPatientId: Locator;
+  readonly errorScheduledAt: Locator;
+  readonly errorReason: Locator;
   readonly bookedRows: Locator;
 
   constructor(private readonly page: Page) {
@@ -16,6 +19,9 @@ export class BookingPage {
     this.submitButton = page.getByTestId('booking-submit');
     this.success = page.getByTestId('booking-success');
     this.error = page.getByTestId('booking-error');
+    this.errorPatientId = page.getByTestId('booking-error-patient-id');
+    this.errorScheduledAt = page.getByTestId('booking-error-scheduled-at');
+    this.errorReason = page.getByTestId('booking-error-reason');
     this.bookedRows = page.getByTestId(/^booked-row-/);
   }
 
