@@ -3,9 +3,9 @@ import { resetDb } from '../src/db/reset.js';
 import mysql from 'mysql2/promise';
 import { count, firstName, insertAppointment, insertIntake, insertPatient, testDb } from './helpers.js';
 
-test('resetDb creates exactly the five lab tables', async () => {
+test('resetDb creates exactly the seven lab tables', async () => {
   const r = await resetDb(testDb);
-  expect([...r.tables].sort()).toEqual(['appointments', 'intake_forms', 'patients', 'payments', 'sms_reminders']);
+  expect([...r.tables].sort()).toEqual(['appointments', 'intake_forms', 'lab_results', 'patients', 'payments', 'sms_reminders', 'users']);
 });
 
 test('resetDb is idempotent and wipes rows', async () => {

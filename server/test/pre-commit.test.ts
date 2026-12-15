@@ -26,7 +26,9 @@ beforeEach(() => {
   git('init', '-q');
   git('config', 'user.name', 't');
   git('config', 'user.email', 't@example.com');
-  for (const f of ['eslint.config.js', 'package.json']) copyFileSync(join(root, f), join(repo, f));
+  // The e2e lint block uses type info (parserOptions.project), so the temp repo needs the tsconfigs too.
+  mkdirSync(join(repo, 'tests/e2e'), { recursive: true });
+  for (const f of ['eslint.config.js', 'package.json', 'tsconfig.json', 'tests/e2e/tsconfig.json']) copyFileSync(join(root, f), join(repo, f));
   symlinkSync(join(root, 'node_modules'), join(repo, 'node_modules'));
   git('config', 'core.hooksPath', join(root, '.githooks'));
   write('.gitignore', 'node_modules\n');

@@ -5,7 +5,9 @@ import { describe, expect, test } from 'vitest';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 
-async function lint(code: string, filePath = 'tests/e2e/pages/Tmp.ts') {
+// Typed linting (parserOptions.project) only parses files its tsconfig includes, so a made-up
+// path such as Tmp.ts gives a parsing error. Lint the snippet as the text of a real page object.
+async function lint(code: string, filePath = 'tests/e2e/pages/HomePage.ts') {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages;
 }
