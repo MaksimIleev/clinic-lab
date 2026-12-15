@@ -1,80 +1,148 @@
-# clinic-lab
+# ClinicLab
 
-A disposable study project: a tiny fake clinic app (patients, appointments, SMS reminders, payments) used to practise test automation with AI. This repo holds the Phase 1 backbone — local MySQL, schema with a one-command reset, an Express + TypeScript API, a React (Vite) client and Playwright wiring. Everything else is built in the study sessions.
+[![ci](https://github.com/MaksimIleev/clinic-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/MaksimIleev/clinic-lab/actions/workflows/ci.yml)
+[![lint](https://github.com/MaksimIleev/clinic-lab/actions/workflows/lint.yml/badge.svg)](https://github.com/MaksimIleev/clinic-lab/actions/workflows/lint.yml)
 
-## Fake data only
+A small clinic app built end to end in TypeScript: an Express API over MySQL, a React client, and the test and guardrail system around it (Vitest, Playwright, ESLint rules, a pre-commit hook, CI, and permission rules for AI coding tools).
 
-This repo only ever contains fake, generated data. Never add real patient data, work code or work credentials.
+It is a portfolio and learning project, built in the open. The roadmap below says what exists and what comes next.
 
-`.env.example` holds fake local-only values. `.env` is git-ignored; never commit it.
+> **Fake data only.** Every patient, appointment and lab result is generated (`faker.seed(42)` plus a few hand-planted edge cases). No real patient data, work code or credentials are ever added.
 
-## Prerequisites
+## What it does
 
-- Node 22 LTS (`.nvmrc`)
-- Docker Desktop (running)
+**Staff app** (`#/patients`, `#/book`, `#/results`)
+- **Patients:** list and search, with appointment counts; loading, error and empty states.
+- **Book appointment:** typed form; the API's validation errors show under each field.
+- **Lab results:** pick a patient, see results with pending values counted.
+
+**Patient page** (`#/intake`)
+- **Patient intake:** a 12-field form a new patient fills in before the first visit. It has its own layout, without the staff navigation; staff open it from "Patient intake form ↗".
+
+**API** (`/api`): patients, appointments (create, list, change status), lab results, intake, login, and two role-protected routes. See [Security status](#security-status) for which routes check a role today.
+
+| Staff app: patients | Patient page: intake |
+|---|---|
+| ![Patients list with search and appointment counts](screenshots/patients.png) | ![Patient intake form](screenshots/intake.png) |
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| API | Node 22, Express 5, TypeScript (`strict`), Zod (login, env config) |
+| Database | MySQL 8.0 in Docker, SQL migrations, deterministic Faker seed |
+| Client | React 18, Vite, one plain stylesheet (light and dark) |
+| Tests | Vitest (unit, API, guardrail tests), Playwright (UI and API end-to-end) |
+| Quality gates | ESLint with `eslint-plugin-playwright` and typed rules, pre-commit hook, GitHub Actions |
+| AI tooling | Claude Code with project rules (`CLAUDE.md`), a permission file and a project skill |
 
 ## Quick start
 
+Prerequisites: Node 22 LTS (`.nvmrc`) and Docker Desktop (running).
+
 ```bash
-cp .env.example .env
+cp .env.example .env        # fake, local-only values
 npm install
 npx playwright install chromium
-npm run db:up
-npm run db:reset
-npm run dev
+npm run db:up               # MySQL 8.0 on port 3307
+npm run db:seed             # schema + fake dataset
+npm run dev                 # API on :3000, client on http://localhost:5173
 ```
 
-Then open http://localhost:5173 — it shows `API: ok · DB: up`. Run `npm run db:seed` for the fake dataset, then use the three pages: `#/patients` (list + search), `#/book` (booking form) and `#/intake` (12-field intake form).
+The page header shows `API: ok · DB: up` when everything is running.
+
+## Tests and CI
+
+Every pull request into `main` runs `.github/workflows/ci.yml` (a MySQL 8.0 service container, then typecheck, Vitest and Playwright, with the Playwright HTML report uploaded when it fails) and `lint.yml` (ESLint).
+
+| Layer | Command | What it catches |
+|---|---|---|
+| Types | `npm run typecheck` | Type errors in server, client and e2e code. Vitest and Playwright strip types without checking them, so only this step catches them |
+| Unit and API | `npx vitest run` | Route behaviour against a real MySQL, pure functions, the seed, the database guard, and the guardrails themselves (lint rules and the pre-commit hook have their own tests). **Wipes `clinic_lab`**: re-seed afterwards |
+| End-to-end | `npm test` | UI flows and API contracts in Chromium. Global setup resets and seeds the database; loading, error and empty states are forced with `page.route` |
+| Lint | `npm run lint` | Locators other than `getByTestId`, `expect` in page objects, `waitForTimeout`, un-awaited promises |
+
+`fixtures/expected.md` documents the seeded dataset and its planted edge cases (NULL email and phone, non-ASCII names, apostrophes, a patient with no appointments), so tests assert known answers.
+
+## Guardrails
+
+Rules are written once in `CLAUDE.md` and enforced by something that fails, not by the instruction alone.
+
+| Rule | Enforced by |
+|---|---|
+| Locate elements by `data-testid` only | `eslint.config.js`, `.githooks/pre-commit`, CI |
+| Every interactive element has a unique `data-testid` | `client/test/testids.test.tsx` |
+| Page objects hold locators; specs hold assertions | ESLint `no-restricted-imports` on `tests/e2e/pages` |
+| No retries, no `waitForTimeout` | `playwright.config.ts` (`retries: 0`), lint rule |
+| Destructive DB scripts only touch `127.0.0.1` / `clinic_lab` | `server/src/db/guard.ts` (tested) |
+| What an AI coding tool may run | `.claude/settings.json`: lint and typecheck run freely; anything that resets the database asks first; reading `.env`, `curl`/`wget`, `git push`, `--no-verify` and `db:nuke` are denied |
+
+The pre-commit hook lints the **staged** content of each file. Its tests include a staged violation with a clean working copy, which caught a real gap (see `server/test/pre-commit.test.ts`).
+
+## Security status
+
+Written down plainly so nobody has to guess. All data is fake, but the app is built as if it were not.
+
+**Enforced today**
+- Passwords stored as salted `scrypt` hashes, compared in constant time; login answers with one generic 401 for any failure.
+- `requireRole` on `GET /api/admin/visits` (doctor) and `GET /api/front-desk/schedule` (front desk): no session gives 401, wrong role gives 403. Covered by API tests.
+- Every write route validates its input and answers 400 with per-field errors; every SQL query uses placeholders.
+- `.env` is git-ignored and was never committed; CI uses the fake values from `.env.example`.
+
+**Not enforced yet**
+- The patient-data routes (`/api/patients`, `/api/patients/:id/appointments`, `/api/patients/:id/lab-results`, `/api/appointments`) do not check a session or role.
+- The client has no login screen; the staff/patient split is a UI layout only, and hiding a screen protects nothing on its own.
+- Sessions live in server memory and are lost on restart.
+
+**Planned**
+- Login screen; the role decides which app a user sees.
+- `requireRole` on every patient-data route, deny by default, with a 401 / 403 / 200 test for each.
+- A `patient` role, and intake through a one-time link that expires instead of an open page.
+- A read-only database user as the only account any AI feature gets.
+
+## What's next
+
+- [ ] Login screen and role checks on every patient-data route (see above)
+- [ ] Staff view of submitted intakes
+- [x] Playwright fixtures for page objects (`tests/e2e/fixtures.ts`); next: move every spec onto them, then fixtures for seeded data and a logged-in session
+- [ ] Shared request and response types between API and client, so a server change breaks the client build
+- [ ] AI lab-result explainer on the Claude API, with validated output, a safe fallback and evals
+- [ ] Prompt-injection tests on patient-entered text
+- [ ] Architecture diagram and screenshots in this README
 
 ## Scripts
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Starts the API (http://localhost:3000) and the Vite client (http://localhost:5173, proxies `/api` to the API) together |
-| `npm run db:up` | Starts MySQL 8.0 in Docker on host port `DB_PORT` (3307) and waits until healthy |
-| `npm run db:down` | Stops MySQL; data stays in the Docker volume |
-| `npm run db:nuke` | Stops MySQL and deletes its volume (all data gone) |
-| `npm run db:reset` | Drops and recreates the five tables (`patients`, `appointments`, `sms_reminders`, `payments`, `intake_forms`). Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
-| `npm run db:seed` | Resets, then loads the `faker.seed(42)` fake dataset described in `fixtures/expected.md` |
-| `npm test` | Resets and seeds the database, then runs the Playwright suite (`tests/e2e/tests`). Starts `npm run dev` itself unless a healthy one is already running |
-| `npx vitest run` | Runs the backbone tests. **They wipe `clinic_lab`** — re-seed afterwards |
-| `npm run lint` | ESLint on `tests/e2e`: fails on raw locators and any `getBy*` other than `getByTestId`. A pre-commit hook (`.githooks/`, installed by `npm install`) runs it on staged files |
-| `npm run typecheck` | Type-checks server and client |
+| `npm run dev` | API (http://localhost:3000) and Vite client (http://localhost:5173, proxies `/api`) together |
+| `npm run db:up` / `db:down` / `db:nuke` | Start MySQL and wait until healthy / stop it (data kept) / stop it and delete its volume |
+| `npm run db:reset` | Drops and recreates the seven tables. Refuses any host other than `127.0.0.1`/`localhost` and any database other than `clinic_lab` |
+| `npm run db:migrate` | Applies the SQL migrations in `db/migrations` |
+| `npm run db:seed` | Resets, then loads the fake dataset described in `fixtures/expected.md` |
+| `npm test` | Resets and seeds, then runs Playwright. Starts `npm run dev` itself unless a healthy one is already running |
+| `npx vitest run` | Unit, API and guardrail tests. **Wipes `clinic_lab`** |
+| `npm run lint` | ESLint on `tests/e2e` and `server` |
+| `npm run typecheck` | Type-checks server, client and e2e |
 | `npm run build` | Builds the client into `client/dist` |
 
 ## Layout
 
 ```
-db/schema.sql            DROP + CREATE for the five tables
-server/src/config.ts     loadConfig(): validated env vars
-server/src/db/           pool.ts (createPool, pingDb), guard.ts (assertLocalTarget), reset.ts (resetDb)
-server/src/app.ts        createApp(): Express app, routes under /api
-server/src/routes/       API routes: health, patients (GET), appointments (POST), intake (POST)
-server/scripts/          CLIs behind npm scripts (db-reset.ts)
-server/test/             Vitest backbone tests + helpers.ts
-client/                  React (Vite) app: src/{App.tsx, api.ts, views/}; client/test/ checks the data-testid rules
-tests/e2e/pages/         Page objects (one per app page; they hold every locator)
-tests/e2e/tests/         Playwright specs (`*.spec.ts`; assertions only)
-tests/e2e/config/        env.ts (E2E_BASE_URL) and global-setup.ts (reset + seed before each run)
-playwright.config.ts     Playwright config (stays in the root)
-eslint.config.js         Lint guardrail for tests/e2e (data-testid only)
-.githooks/pre-commit     Lints staged tests/e2e files before each commit
-CLAUDE.md                Stack, commands and conventions for Claude Code
-learning-log/phase-1/    Evidence from Phase 1 sessions
+db/schema.sql, db/migrations/   Schema and versioned migrations
+server/src/                     Express app: routes/, middleware/ (requireRole), db/ (pool, guard, reset), config.ts
+server/scripts/                 CLIs behind npm scripts (reset, migrate, seed)
+server/test/                    Vitest: API, seed, guard, lint-rule and pre-commit tests
+client/src/                     React app: App.tsx, api.ts, views/, components/, hooks/, lib/, styles.css
+client/test/                    Vitest: data-testid rules and pure functions
+tests/e2e/pages/                Page objects (every locator lives here)
+tests/e2e/tests/                Playwright specs, UI and api/ (assertions only)
+tests/e2e/fixtures.ts           test.extend: page objects handed to each test by name
+tests/e2e/config/               env.ts and global-setup.ts (reset + seed)
+fixtures/expected.md            The seeded dataset and its edge cases
+.github/workflows/              ci.yml (typecheck, Vitest, Playwright), lint.yml
+.claude/                        settings.json (permissions), skills/write-e2e-spec
+CLAUDE.md                       Stack, commands and conventions for AI coding tools
 ```
-
-Every interactive element in the client gets a `data-testid`.
-
-## What's yours next
-
-| Session | What you build | Where |
-|---|---|---|
-| 2 — seed | Fake-data seed script and the expected-results fixture | `server/scripts/seed.ts`, `fixtures/expected.md` |
-| 3 — app | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-app.md`): patient list, booking and 12-field intake pages, their API routes, the `intake_forms` table | `client/src/`, `server/src/routes/`, `server/src/app.ts`, `db/schema.sql` |
-| 4 — suite | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-suite.md`): page objects, Playwright tests, global setup that resets and seeds | `tests/e2e/`, `playwright.config.ts` |
-| 5 — guard | ✅ built (plan: `docs/superpowers/plans/2026-11-01-phase1-guardrails.md`): `CLAUDE.md`, ESLint + `eslint-plugin-playwright`, pre-commit hook | repo root, `.githooks/` |
-
-Keep each session's evidence in `learning-log/phase-1/`.
 
 ## Troubleshooting
 
