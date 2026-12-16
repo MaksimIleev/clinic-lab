@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { IntakePage, type IntakeData } from '../pages/IntakePage';
-import { PatientsPage } from '../pages/PatientsPage';
+import { expect, test } from '../fixtures';
+import type { IntakeData } from '../pages/IntakePage';
 
 const complete: IntakeData = {
   firstName: 'Mia',
@@ -16,8 +15,7 @@ const complete: IntakeData = {
   allergies: 'None known',
 };
 
-test('submitting an empty form lists the five required fields', async ({ page }) => {
-  const intake = new IntakePage(page);
+test('submitting an empty form lists the five required fields', async ({ intakePage: intake }) => {
   await intake.goto();
   await intake.submit();
   for (const field of ['firstName', 'lastName', 'dateOfBirth', 'sex', 'consentTreatment'] as const) {
@@ -25,21 +23,18 @@ test('submitting an empty form lists the five required fields', async ({ page })
   }
 });
 
-test('a complete intake registers the patient, who is then searchable', async ({ page }) => {
-  const intake = new IntakePage(page);
+test('a complete intake registers the patient, who is then searchable', async ({ intakePage: intake, patientsPage: patients }) => {
   await intake.goto();
   await intake.fill(complete);
   await intake.submit();
   await expect(intake.success).toContainText('registered');
 
-  const patients = new PatientsPage(page);
   await patients.goto();
   await patients.search("D'Arcy 李");
   await expect(patients.rows).toHaveCount(1);
 });
 
-test('reusing an email shows the duplicate message under the email field', async ({ page }) => {
-  const intake = new IntakePage(page);
+test('reusing an email shows the duplicate message under the email field', async ({ intakePage: intake }) => {
   await intake.goto();
   await intake.fill({ ...complete, email: 'ann.becker@example.test' });
   await intake.submit();
