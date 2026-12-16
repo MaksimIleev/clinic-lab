@@ -1,0 +1,4 @@
+# Next.js build output and generated type file
+.next/
+next-env.d.ts
+*.tsbuildinfo
