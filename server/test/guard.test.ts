@@ -9,4 +9,4 @@ test('assertLocalTarget rejects remote host', () =>
   expect(() => assertLocalTarget(cfg({ host: 'db.prod.example.com' }))).toThrow(/db\.prod\.example\.com/));
 
 test('assertLocalTarget rejects non-lab database', () =>
-  expect(() => assertLocalTarget(cfg({ database: 'pd_api' }))).toThrow(/pd_api/));
+  expect(() => assertLocalTarget(cfg({ database: 'prod_clinic' }))).toThrow(/prod_clinic/));
