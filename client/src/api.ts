@@ -1,4 +1,4 @@
-import type { LabResult, PatientListItem, PatientListResponse, Visit } from "../../server/src/domain/types";
+import type { LabResult, LabResultsResponse, PatientListItem, PatientListResponse, Visit } from "../../server/src/domain/types";
 export type { PatientListItem, PatientListResponse };
 export type Health = { status: string; db: string };
 
@@ -54,7 +54,7 @@ export async function getPatientAppointments(id: number): Promise<Visit[]> {
 }
 
 export async function getPatientLabResults(id: number): Promise<LabResult[]> {
-  const { labResults } = await request<{ labResults: LabResult[]}>(`/api/patients/${id}/lab-results`);
+  const { labResults } = await request<LabResultsResponse>(`/api/patients/${id}/lab-results`);
   return labResults;
 }
 
