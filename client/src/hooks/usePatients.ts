@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { PatientListItem, listPatients } from "../api";
+import { listPatients } from "../api";
+import type { PatientListItem } from "../../../server/src/domain/types";
 
 type PatientsState =
     | { status: 'loading' }

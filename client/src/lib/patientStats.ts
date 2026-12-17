@@ -1,5 +1,4 @@
-import type { PatientListItem } from '../api';
-
+import type { PatientListItem } from "../../../server/src/domain/types";
 
 export function totalAppointments(patients: PatientListItem[]): number {
     return patients.reduce((total, item) => total + item.appointmentCount, 0);

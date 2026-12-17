@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PatientListItem } from '../src/api';
 import { sortByAppointmentsDesc, totalAppointments } from '../src/lib/patientStats';
 import { mostCommonFirstName } from '../src/lib/patientChecks';
+import type { PatientListItem } from '../../server/src/domain/types';
 
 // Builds a fake patient with only the fields these tests care about.
 const p = (id: number, appointmentCount: number): PatientListItem => ({
