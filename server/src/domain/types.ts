@@ -2,6 +2,9 @@
 // Types are checked by tsc at compile time and erased at runtime: they guard code tsc can see,
 // not rows coming back from MySQL or JSON coming in over HTTP.
 
+// Body of any 4xx/5xx answer
+export type ErrorResponse = { error: string };
+
 // One row of `patients` (db/migrations/V1__baseline.sql). Worked example.
 export type Patient = {
   id: number;
@@ -21,6 +24,9 @@ export type Visit = {id: number, patientId: number, scheduledAt: string, reason:
 export type LabResultStatus = 'pending' | 'final' | 'corrected';
 
 export type LabResult = {id: number, visitId: number, testName: string, value: number | null, unit: string, status: LabResultStatus}
+
+// GET /api/patients/:id/lab-results -> 200
+export type LabResultsResponse = { labResults: LabResult[] };
 
 export type PatientListItem = {
   id: number;
