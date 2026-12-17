@@ -1,4 +1,4 @@
-import { PatientListItem } from "../api";
+import type { PatientListItem } from "../../../server/src/domain/types";
 /**
  *  in ['Nguyen', 'Nugyen'] -> out ['nguyen', 'nugyen']
  *  in ['Nguyen', 'nguyen', 'NGUYEN'] -> out []

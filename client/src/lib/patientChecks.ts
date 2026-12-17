@@ -1,4 +1,4 @@
-import type { PatientListItem } from '../api';
+import type { PatientListItem } from "../../../server/src/domain/types";
 
 export function duplicateEmails(patients: PatientListItem[]): string[] {
     const map = new Map<string, number>();
@@ -23,7 +23,6 @@ export function firstUniqueLastName(patients: PatientListItem[]): number|null {
             map.set(lastName, [...value, p.id])
     }
     return [...map.entries()].filter(([, ids]) => ids.length === 1).map(([, ids]) => ids[0])[0] ?? null;
-
 }
 
 export function mostCommonFirstName(patients: PatientListItem[]): string | null {

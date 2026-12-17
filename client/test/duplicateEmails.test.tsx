@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PatientListItem } from '../src/api';
-import { duplicateEmails, firstUniqueLastName } from '../src/lib/patientChecks';
+import { duplicateEmails } from '../src/lib/patientChecks';
+import type { PatientListItem } from '../../server/src/domain/types';
 
 // Builds a fake patient with only the field these tests care about (email).
 const p = (id: number, email: string | null): PatientListItem => ({

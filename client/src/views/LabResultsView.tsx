@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listPatients, getPatientLabResults, type PatientListItem } from '../api';
-import type { LabResult } from '../../../server/src/domain/types';
+import { listPatients, getPatientLabResults } from '../api';
+import type { LabResult, PatientListItem } from '../../../server/src/domain/types';
 import { LabResultsTable } from '../components/LabResultsTable';
 
 type PatientsState =

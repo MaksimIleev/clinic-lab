@@ -4,6 +4,7 @@ import { seedDb } from '../scripts/seed.js';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db/pool.js';
 import { testDb } from './helpers.js';
+import type { PatientListResponse } from '../src/domain/types.js';
 
 const app = createApp({ pool: createPool(testDb) });
 const names = (body: { patients: { firstName: string; lastName: string }[] }) =>
@@ -16,8 +17,9 @@ beforeEach(async () => {
 test('GET /api/patients lists all 20 seeded patients with appointment counts', async () => {
   const res = await request(app).get('/api/patients');
   expect(res.status).toBe(200);
-  expect(res.body.patients).toHaveLength(20);
-  const byName = (first: string) => res.body.patients.find((p: { firstName: string }) => p.firstName === first);
+  const resBody = (res.body) as PatientListResponse
+  expect(resBody.patients).toHaveLength(20);
+  const byName = (first: string) => resBody.patients.filter((p) => p.firstName === first)[0];
   expect(byName('Ann').appointmentCount).toBe(2);
   expect(byName('Olga').appointmentCount).toBe(0);
 });

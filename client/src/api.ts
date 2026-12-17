@@ -1,16 +1,6 @@
-import type { LabResult, Visit } from "../../server/src/domain/types";
-
+import type { LabResult, PatientListItem, PatientListResponse, Visit } from "../../server/src/domain/types";
+export type { PatientListItem, PatientListResponse };
 export type Health = { status: string; db: string };
-
-export type PatientListItem = {
-  id: number;
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string;
-  email: string | null;
-  phone: string | null;
-  appointmentCount: number;
-};
 
 // Thrown for any failed API call. `fields` maps a field name to the server's message (empty when none).
 export class ApiRequestError extends Error {
@@ -42,7 +32,7 @@ export async function getHealth(): Promise<Health> {
 }
 
 export async function listPatients(q = '', signal?: AbortSignal): Promise<PatientListItem[]> {
-  const { patients } = await request<{ patients: PatientListItem[] }>(`/api/patients?q=${encodeURIComponent(q)}`, { signal });
+  const { patients } = await request<PatientListResponse>(`/api/patients?q=${encodeURIComponent(q)}`, { signal });
   return patients;
 }
 

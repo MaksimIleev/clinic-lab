@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiRequestError, bookAppointment, listPatients, type PatientListItem } from '../api';
+import { ApiRequestError, bookAppointment, listPatients } from '../api';
 import InputField from '../components/InputField';
+import type { PatientListItem } from '../../../server/src/domain/types';
 
 type BookingState =
     | { status: 'idle' }

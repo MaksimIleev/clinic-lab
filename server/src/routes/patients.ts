@@ -1,16 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
-import type { Patient, Visit } from '../domain/types.js';
-
-export type PatientListItem = {
-  id: number;
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string;
-  email: string | null;
-  phone: string | null;
-  appointmentCount: number;
-};
+import type { Patient, PatientListItem, PatientListResponse, Visit } from '../domain/types.js';
 
 // GET /api/patients/:id body: 200 { patient } | 404 { error }. Typed so a wrong res.json shape fails typecheck.
 export type PatientResponse = { patient: Patient } | { error: string };
@@ -22,7 +12,7 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 // GET /api/patients?q= → 200 { patients: PatientListItem[] }; q is a case-insensitive substring of first name, last name or email.
 export function patientsRouter(pool: Pool): Router {
   const router = Router();
-  router.get('/patients', async (req, res) => {
+  router.get('/patients', async (req, res: Response<PatientListResponse>) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const like = `%${escapeLike(q)}%`;
     const [rows] = await pool.query<RowDataPacket[]>(
