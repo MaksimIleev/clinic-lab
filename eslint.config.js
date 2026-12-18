@@ -67,6 +67,28 @@ export default tseslint.config(
     },
   },
   {
+    files: ['tests/e2e/tests/*.ts'],
+    ignores: ['tests/e2e/tests/api/*.ts'], // skips api tests
+    extends: [tseslint.configs.base],
+
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@playwright/test',
+          importNames: [ 'test', 'expect' ],
+          message: 'fixtures extending base `test` from `@playwright/test`; import `test` AND `expect` from `fixtures` (see write-e2e-spec/SKILL.md).',
+        }],
+      }],
+    },
+  },
+  {
     // Which files this block applies to: the backend code
     files: ['server/**/*.ts'],
 
