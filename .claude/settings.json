@@ -10,7 +10,8 @@
       "Bash(npx playwright test *)",
       "Bash(npx vitest run *)",
       "Bash(npm run db:reset)",
-      "Bash(npm run db:seed)"
+      "Bash(npm run db:seed)",
+      "Bash(git commit:*)"
     ],
     "deny": [
       "Read(./.env)",
