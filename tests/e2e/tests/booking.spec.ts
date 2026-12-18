@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { BookingPage } from '../pages/BookingPage';
 import { PatientsPage } from '../pages/PatientsPage';
 
@@ -129,3 +129,51 @@ for (const d of data) {
     await expect(booking.errorReason).toHaveText(d.expected.reason);
   })
 }
+
+test('a server error on booking shows the message', async ({ page, bookingPage }) => {
+  await page.route('**/api/appointments', async (route) => {
+    await route.fulfill({ status: 500, json: { error: 'Internal error' } });
+  });
+
+  await bookingPage.goto(); // the patient list still comes from the real API
+  await bookingPage.book({ patientId: 5, scheduledAt: '2035-01-01T09:00', reason: 'Retry' });
+
+  // assert 1: the error box shows the server's message
+  await expect(bookingPage.error).toHaveText('Internal error');
+  // assert 2: there is no success message
+  await expect(bookingPage.success).toBeHidden();
+  // assert 3: there is no error under the date and time field
+  await expect(bookingPage.errorScheduledAt).toBeHidden();
+
+  // assert 4: the patient is still selected
+  await expect(bookingPage.patientSelect).toHaveValue('5');
+  // assert 5: the date and time is still filled
+  await expect(bookingPage.datetimeInput).toHaveValue('2035-01-01T09:00');
+  // assert 6: the reason is still filled
+  await expect(bookingPage.reasonInput).toHaveValue('Retry');
+  // assert 7: the Book button can be clicked
+  await expect(bookingPage.submitButton).toBeEnabled()
+});
+
+test('a 500 with a non-JSON body shows a fallback message', async ({ page, bookingPage }) => {
+  await page.route('**/api/appointments', async (route) => {
+    await route.fulfill({ status: 500, contentType: 'text/plain', body: 'Oops' });
+  });
+
+  await bookingPage.goto();
+  await bookingPage.book({ patientId: 5, scheduledAt: '2035-01-02T09:00' });
+
+  await expect(bookingPage.error).toHaveText('Request failed (500)');
+});
+
+test('a 409 conflict is shown and the form can be retried', async ({ page, bookingPage }) => {
+  await page.route('**/api/appointments', async(route) => {
+    await route.fulfill({ status: 409, json: { error: 'Patient already has an appointment at that time' }});
+  });
+
+  await bookingPage.goto();
+  await bookingPage.book({ patientId: 5, scheduledAt: '2035-01-02T09:00' });
+  await expect(bookingPage.error).toHaveText('Patient already has an appointment at that time');
+  await expect(bookingPage.success).toBeHidden();
+  await expect(bookingPage.submitButton).toBeEnabled();
+});
