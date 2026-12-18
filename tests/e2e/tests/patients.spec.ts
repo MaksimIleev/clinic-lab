@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { PatientsPage } from '../pages/PatientsPage';
 
 test('searching a non-ASCII surname finds only Zoë Ñúñez', async ({ page }) => {
