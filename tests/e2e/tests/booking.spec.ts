@@ -177,3 +177,18 @@ test('a 409 conflict is shown and the form can be retried', async ({ page, booki
   await expect(bookingPage.success).toBeHidden();
   await expect(bookingPage.submitButton).toBeEnabled();
 });
+
+test('shows an error when the patient list fails to load', async ({ page, bookingPage }) => {
+  // 1. make the patients request fail with a 500 and { error: 'Internal error' }
+  await page.route('**/api/patients?q=*', async(route) => {
+    await route.fulfill({ status: 500, json: { error: 'Internal error' }});
+  });
+
+  // 2. open the booking screen
+  await bookingPage.goto();
+
+  // 3. check: the error text, no success message, no patient selected
+  await expect(bookingPage.error).toHaveText('Internal error');
+  await expect(bookingPage.success).toBeHidden();
+  await expect(bookingPage.patientSelect).toHaveValue('');
+});
