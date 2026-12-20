@@ -7,7 +7,7 @@ Who has the problem, and what does it cost them today?
 The behaviour the user sees, step by step.
 
 ## What it must never do
-Hard limits. For each one, name the check that enforces it (a guardrail), or say "request only".
+Hard limits. For each one, say which it is: "check exists: <file>", "check needs to be built: <what>" or "request only".
 
 ## Data it uses
 Which tables or API fields. Fake data only.
