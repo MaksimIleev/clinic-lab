@@ -16,8 +16,8 @@ export function messageFor(outcome: ExplainOutcome): string {
     case 'invalid_reply': return FALLBACK;
     case 'cut_off': return FALLBACK;
     default: {
-        const _exhaustivness: never = outcome;
-        return _exhaustivness;
+        const _exhaustiveness: never = outcome;
+        return _exhaustiveness;
     }
   }
 }
@@ -27,10 +27,10 @@ export function shouldRetry(outcome: ExplainOutcome): boolean {
     case 'ok': return false;
     case 'refused': return false;
     case 'invalid_reply': return true;
-    case 'cut_off': return true; // retry on max_tokens excceded may produce correct output
+    case 'cut_off': return true; // retry on max_tokens exceeded may produce correct output
     default: {
-        const _exhaustivness: never = outcome;
-        return _exhaustivness;
+        const _exhaustiveness: never = outcome;
+        return _exhaustiveness;
     }
   }
 }
