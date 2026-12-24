@@ -95,4 +95,17 @@ describe('explainLabResult', () => {
     expect(messageFor(outcome)).equal(good.explanation);
     expect(mock.create).toHaveBeenCalledTimes(2);
   })
+
+  test('a judgement in the text, twice: retried once, then invalid_reply', async() => {
+    const hasJudgement = { ...good, explanation: '...your result is below average - 5.4 %.' };
+
+    const mock = fakeClient([
+      message('end_turn', JSON.stringify(hasJudgement)),
+      message('end_turn', JSON.stringify(hasJudgement))
+    ]);
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'invalid_reply'});
+    expect(messageFor(outcome)).equal(fallback);
+    expect(mock.create).toHaveBeenCalledTimes(2);
+  });
 });

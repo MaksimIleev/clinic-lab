@@ -20,6 +20,14 @@ export function textRepeatsResult(text: string, result: LabResult): boolean {
   return matches.length > 0 ? true: false
 }
 
+// true when the text calls the result good, bad, high, low and so on
+export function hasJudgement(text: string): boolean {
+  const allowed = /\b(low-density|high-density|low-dose|high-sensitivity)\b/gi;
+
+  const disallowed = /\b(above|bad|below|dangerous|good|normal|high|low)\b/i;
+  return disallowed.test(text.replaceAll(allowed, ''));
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
