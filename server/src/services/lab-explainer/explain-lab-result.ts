@@ -4,6 +4,7 @@ import type { LabResult } from '../../domain/types.js';
 import { toExplainerInput } from './explainer-input.js';
 import { check, LabReply } from './lab-reply.js';
 import { shouldRetry, type ExplainOutcome } from './explain-outcome.js';
+import { matchesResult, textRepeatsResult } from './reply-checks.js';
 
 const SYSTEM = `You explain one lab result to a patient in plain English.
 Say what the test measures, then repeat the value and unit exactly as given.
@@ -25,11 +26,14 @@ async function askOnce(client: Anthropic, result: LabResult): Promise<ExplainOut
       const textBlock = reply.content.find((block) => block.type === 'text');
       if (!textBlock)
         return { kind: 'invalid_reply' };
-      const result = check(textBlock.text);
-      if (!result)
+      const parsed = check(textBlock.text);
+      if (!parsed)
         return { kind: 'invalid_reply' };
 
-      return { kind: 'ok', reply: result };
+      // check content matches
+      if (!matchesResult(parsed, result) || !textRepeatsResult(parsed.explanation, result))
+        return { kind: 'invalid_reply' };
+      return { kind: 'ok', reply: parsed };
     };
     case 'refusal': return { kind: 'refused' };
     case 'max_tokens': return { kind: 'cut_off' };

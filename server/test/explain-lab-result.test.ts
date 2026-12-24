@@ -5,7 +5,7 @@ import { explainLabResult } from '../src/services/lab-explainer/explain-lab-resu
 import { messageFor } from '../src/services/lab-explainer/explain-outcome.js';
 
 const a1c: LabResult = { id: 7, visitId: 3, testName: 'Hemoglobin A1c', value: 5.4, unit: '%', status: 'final' };
-const good = { testName: 'Hemoglobin A1c', value: 5.4, unit: '%', explanation: 'Measures average blood sugar.' };
+const good = { testName: 'Hemoglobin A1c', value: 5.4, unit: '%', explanation: 'Measures average blood sugar. Your result is 5.4 %.' };
 const fallback = 'Explanation not available. Please ask the clinic.';
 
 // A fake client that always gives the reply you choose.
@@ -26,16 +26,7 @@ describe('explainLabResult', () => {
   test('normal reply containing `good` returns `good`', async() => {
      const mock = fakeClient([message('end_turn', JSON.stringify(good))]);
      const outcome = await explainLabResult(mock.client, a1c);
-     if(outcome.kind === 'ok') {/* we need narrow to ok kind */}
-     else
-      throw new Error('invalid invalid kind');
-
-     expect(outcome).toEqual({kind : 'ok', reply: {
-      testName: 'Hemoglobin A1c',
-      value: 5.4,
-      unit: '%',
-      explanation: 'Measures average blood sugar.'
-     }})
+     expect(outcome).toEqual({ kind: 'ok', reply: good });
   });
 
   test('refusal returns refused, even when the text is valid JSON', async() => {
@@ -77,4 +68,31 @@ describe('explainLabResult', () => {
     expect(messageFor(outcome)).equal(fallback);
     expect(mock.create).toHaveBeenCalledTimes(2);
   });
+
+  test('a wrong value, then a wrong unit: retried once, then invalid_reply', async() => {
+    const wrongValue = { ...good, value: 9.9 };
+    const wrongUnit = { ...good, unit: 'mg/dL' };
+
+    const mock = fakeClient([
+      message('end_turn', JSON.stringify(wrongValue)),
+      message('end_turn', JSON.stringify(wrongUnit))
+    ]);
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'invalid_reply' });
+    expect(messageFor(outcome)).toEqual(fallback);
+    expect(mock.create).toHaveBeenCalledTimes(2);
+  });
+
+  test('right fields but a wrong value in the text: retried once, then ok', async() => {
+    const wrongValue = { ...good, explanation: 'Measures average blood sugar. Your result is 9.9 %.' };
+
+    const mock = fakeClient([
+      message('end_turn', JSON.stringify(wrongValue)),
+      message('end_turn', JSON.stringify(good))
+    ]);
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'ok', reply: good});
+    expect(messageFor(outcome)).equal(good.explanation);
+    expect(mock.create).toHaveBeenCalledTimes(2);
+  })
 });
