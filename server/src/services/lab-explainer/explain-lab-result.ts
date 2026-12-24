@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { LabResult } from '../../domain/types.js';
 import { toExplainerInput } from './explainer-input.js';
 import { check, LabReply } from './lab-reply.js';
+import { shouldRetry, type ExplainOutcome } from './explain-outcome.js';
 
 const SYSTEM = `You explain one lab result to a patient in plain English.
 Say what the test measures, then repeat the value and unit exactly as given.
@@ -10,7 +11,7 @@ If the value is null, say "not enough information" and give no number.
 Never call the result good, bad, high, low, normal or dangerous.
 Never state a reference range, a diagnosis or medical advice.`;
 
-export async function explainLabResult(client: Anthropic, result: LabResult): Promise<LabReply | null> {
+async function askOnce(client: Anthropic, result: LabResult): Promise<ExplainOutcome> {
   const reply = await client.messages.create({
     model: 'claude-haiku-5-5',
     max_tokens: 1024,
@@ -19,14 +20,25 @@ export async function explainLabResult(client: Anthropic, result: LabResult): Pr
     output_config: { format: zodOutputFormat(LabReply) },
   });
 
-  if (reply.stop_reason !== 'end_turn')
-    return null;
+  switch(reply.stop_reason) {
+    case 'end_turn': {
+      const textBlock = reply.content.find((block) => block.type === 'text');
+      if (!textBlock)
+        return { kind: 'invalid_reply' };
+      const result = check(textBlock.text);
+      if (!result)
+        return { kind: 'invalid_reply' };
 
-  // find the text block;
-  // return check() of its text, or null if there is no text block
-  const textBlock = reply.content.find((block) => block.type === 'text');
-  if (textBlock)
-    return check(textBlock.text);
+      return { kind: 'ok', reply: result };
+    };
+    case 'refusal': return { kind: 'refused' };
+    case 'max_tokens': return { kind: 'cut_off' };
+    default: return { kind: 'invalid_reply' };
+  }
+}
 
-  return null;
+export async function explainLabResult(client: Anthropic, result: LabResult): Promise<ExplainOutcome> {
+  const explain = await askOnce(client, result);
+  if (shouldRetry(explain)) return askOnce(client, result);
+  return explain;
 }
