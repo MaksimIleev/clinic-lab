@@ -27,7 +27,7 @@ export function shouldRetry(outcome: ExplainOutcome): boolean {
     case 'ok': return false;
     case 'refused': return false;
     case 'invalid_reply': return true;
-    case 'cut_off': return true; // retry on max_tokens exceeded may produce correct output
+    case 'cut_off': return true; // the wording varies per call, so the next reply may be shorter and fit
     default: {
         const _exhaustiveness: never = outcome;
         return _exhaustiveness;

@@ -38,7 +38,7 @@ describe('explainLabResult', () => {
      }})
   });
 
-  test('refusal returns null, even when the text is valid JSON', async() => {
+  test('refusal returns refused, even when the text is valid JSON', async() => {
      const mock = fakeClient([message('refusal', JSON.stringify(good))]);
      const outcome = await explainLabResult(mock.client, a1c);
      expect(outcome).toEqual({ kind: 'refused' });
@@ -51,6 +51,7 @@ describe('explainLabResult', () => {
       message('end_turn', JSON.stringify(good))
     ]);
     const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'ok', reply: good });
     expect(messageFor(outcome)).equal(good.explanation);
     expect(mock.create).toHaveBeenCalledTimes(2);
   });
