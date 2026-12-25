@@ -8,6 +8,7 @@ export type ExplainOutcome =
  | { kind: 'refused' }
  | { kind: 'invalid_reply' }
  | { kind: 'cut_off' }
+ | { kind: 'api_error' }
 
 export function messageFor(outcome: ExplainOutcome): string {
   switch (outcome.kind) {
@@ -15,6 +16,7 @@ export function messageFor(outcome: ExplainOutcome): string {
     case 'refused': return FALLBACK;
     case 'invalid_reply': return FALLBACK;
     case 'cut_off': return FALLBACK;
+    case 'api_error': return FALLBACK;
     default: {
         const _exhaustiveness: never = outcome;
         return _exhaustiveness;
@@ -26,6 +28,7 @@ export function shouldRetry(outcome: ExplainOutcome): boolean {
   switch (outcome.kind) {
     case 'ok': return false;
     case 'refused': return false;
+    case 'api_error': return false; // SDK already retries network errors, 429 and 5xx twice before it throws.
     case 'invalid_reply': return true;
     case 'cut_off': return true; // the wording varies per call, so the next reply may be shorter and fit
     default: {
