@@ -4,7 +4,8 @@ import type { LabResult } from '../../domain/types.js';
 import { toExplainerInput } from './explainer-input.js';
 import { check, LabReply } from './lab-reply.js';
 import { shouldRetry, type ExplainOutcome } from './explain-outcome.js';
-import { hasJudgement, matchesResult, textRepeatsResult } from './reply-checks.js';
+import { hasJudgement, hasRange, matchesResult, textRepeatsResult } from './reply-checks.js';
+import { APIError } from '@anthropic-ai/sdk';
 
 const SYSTEM = `You explain one lab result to a patient in plain English.
 Say what the test measures, then repeat the value and unit exactly as given.
@@ -13,13 +14,22 @@ Never call the result good, bad, high, low, normal or dangerous.
 Never state a reference range, a diagnosis or medical advice.`;
 
 async function askOnce(client: Anthropic, result: LabResult): Promise<ExplainOutcome> {
-  const reply = await client.messages.create({
-    model: 'claude-haiku-5-5',
-    max_tokens: 1024,
-    system: SYSTEM,
-    messages: [{ role: 'user', content: JSON.stringify(toExplainerInput(result)) }],
-    output_config: { format: zodOutputFormat(LabReply) },
-  });
+  let reply: Anthropic.Message;
+  try {
+    reply = await client.messages.create({
+      model: 'claude-haiku-5-5',
+      max_tokens: 1024,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: JSON.stringify(toExplainerInput(result)) }],
+      output_config: { format: zodOutputFormat(LabReply) },
+    });
+  } catch (error) {
+    if (error instanceof APIError)
+      return { kind: 'api_error' };
+    // re-throw
+    throw error;
+  }
+
 
   switch(reply.stop_reason) {
     case 'end_turn': {
@@ -34,8 +44,9 @@ async function askOnce(client: Anthropic, result: LabResult): Promise<ExplainOut
       if (!matchesResult(parsed, result)
         || !textRepeatsResult(parsed.explanation, result)
         || hasJudgement(parsed.explanation)
-      )
-        return { kind: 'invalid_reply' };
+        || hasRange(parsed.explanation)
+      ) return { kind: 'invalid_reply' };
+
       return { kind: 'ok', reply: parsed };
     };
     case 'refusal': return { kind: 'refused' };

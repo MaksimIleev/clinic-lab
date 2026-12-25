@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { LabResult } from '../src/domain/types.js';
-import { hasJudgement, textRepeatsResult } from '../src/services/lab-explainer/reply-checks.js';
+import { hasJudgement, hasRange, textRepeatsResult } from '../src/services/lab-explainer/reply-checks.js';
 
 const a1c: LabResult = { id: 7, visitId: 3, testName: 'Hemoglobin A1c', value: 5.4, unit: '%', status: 'final' };
 
@@ -43,3 +43,25 @@ test.each([
 ])('judgement: %s', (text) => {
   expect(hasJudgement(text)).toBe(true);
 });
+
+test.each([
+  'Measures average blood sugar. Your result is 5.4 %.',
+  'Measures 25-hydroxy vitamin D.',
+  'Shows the average over the last 2 to 3 months.',
+  '...last 2 to 3 month.',
+  '... in 2-5 sec.',
+  '... in 2-5 second',
+  '...3 - 15 minute....'
+])('allowed, no range: %s', (text) => {
+  expect(hasRange(text)).toBeFalsy();
+});
+
+test.each([
+  'The usual range is 3.5–5.0. (long dash)',
+  'The usual range is 3.5-5.0 %. (hyphen)',
+  'Usually 4.0 to 5.6 %.',
+  'Most people are between 4.0 and 5.6',
+  'Shows the last 2 to 3 months. Usually 4.0 to 5.6 %.'
+])('range: %s', (text) => {
+  expect(hasRange(text)).toBeTruthy();
+})

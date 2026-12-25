@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, test, vi } from 'vitest';
 import type { LabResult } from '../src/domain/types.js';
 import { explainLabResult } from '../src/services/lab-explainer/explain-lab-result.js';
@@ -107,5 +107,40 @@ describe('explainLabResult', () => {
     expect(outcome).toEqual({ kind: 'invalid_reply'});
     expect(messageFor(outcome)).equal(fallback);
     expect(mock.create).toHaveBeenCalledTimes(2);
+  });
+
+  test('a reference range in the text, twice: retried once, then invalid_reply', async() => {
+    const hasRange = { ...good, explanation: '...result text and range 3.5 - 5.4 %.' };
+
+    const mock = fakeClient([
+      message('end_turn', JSON.stringify(hasRange)),
+      message('end_turn', JSON.stringify(hasRange))
+    ]);
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'invalid_reply'});
+    expect(messageFor(outcome)).equal(fallback);
+    expect(mock.create).toHaveBeenCalledTimes(2);
+  });
+
+  test('a failed API call ends in the fallback', async() => {
+    const mock = fakeClient([]);
+    mock.create.mockRejectedValueOnce(
+      new Anthropic.APIConnectionError({ message: 'Connection error.'})
+    );
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'api_error' });
+    expect(messageFor(outcome)).toBe(fallback);
+    expect(mock.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('a 429 ends in the fallback', async() => {
+    const mock = fakeClient([]);
+    mock.create.mockRejectedValueOnce(
+      new Anthropic.RateLimitError(429, {}, 'Rate limited', new Headers())
+    );
+    const outcome = await explainLabResult(mock.client, a1c);
+    expect(outcome).toEqual({ kind: 'api_error' });
+    expect(messageFor(outcome)).toBe(fallback);
+    expect(mock.create).toHaveBeenCalledTimes(1);
   });
 });
