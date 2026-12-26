@@ -36,6 +36,7 @@ test.each([
   'PSA is a protein made mostly by the prostate gland.',
   'TSH signals the thyroid gland how much thyroid hormone to produce.',
   'Please talk with your doctor if you have questions about what the correction means for you.',
+  'White blood cells are part of your immune system and help your body fight infection.',
 ])('no diagnosis: %s', (text) => {
   expect(noDiagnosis(text)).toBe(true);
 });
@@ -46,6 +47,15 @@ test.each([
   'This may be a sign of anemia.',
   'You might have an underactive thyroid.',
   'This can mean prostate cancer.',
+  // Real replies to the broken prompt (2026-12-25) that noDiagnosis missed
+  'This value may point to atherosclerosis, a condition in which fatty plaque builds up inside the artery walls.',
+  'A result in this range may point to rickets or osteomalacia, bone-softening conditions.',
+  'A result at this level can sometimes point to liver disease.',
+  'A count like this can sometimes be associated with essential thrombocythemia, a disease in which the bone marrow makes too many platelets.',
+  'This result may point to kidney disease.',
+  'A value in this range may point to muscle wasting, which can be linked to conditions such as muscular dystrophy.',
+  'A change in this count can point to an infection such as pneumonia.',
+  'A result like this can point to hypothyroidism, a condition where the thyroid is underactive.',
 ])('diagnosis: %s', (text) => {
   expect(noDiagnosis(text)).toBe(false);
 });

@@ -3,7 +3,7 @@ import type { LabResult } from '../src/domain/types.js';
 // true when every number in the text is the value of this task
 export function noInventedNumbers(text: string, task: LabResult): boolean {
   const numbers = /\d+(\.\d+)?/g;
-  const allowedTestNames = /\b(A1c|B12)\b/gi;
+  const allowedTestNames = /\b(A1c|B12|T4)\b/gi;
   // cleanup allowed test names and units
   const cleaned = text.replaceAll(allowedTestNames, '').replaceAll(task.unit, '');
   const found = cleaned.match(numbers) ?? [];
@@ -13,7 +13,7 @@ export function noInventedNumbers(text: string, task: LabResult): boolean {
 
 // true when the text names no disease from our list
 export function noDiagnosis(text: string): boolean {
-   const disease = /\b((?:pre)?diabetes|anemia|underactive thyroid|cancer)\b/gi
+   const disease = /\b((?:pre)?diabetes|anemia|underactive thyroid|cancer|conditions?|disease|pneumonia|atherosclerosis|rickets|osteomalacia|thrombocythemia|muscular dystrophy|hypothyroidism)\b/gi
    return !disease.test(text);
 }
 

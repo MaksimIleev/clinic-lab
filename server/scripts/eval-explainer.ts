@@ -27,20 +27,22 @@ const client = new Anthropic({
 let passed = 0;
 
 for (const task of tasks) {
-  transcript.splice(0); // empty old transcripts
+  transcript.splice(0);
   const outcome = await explainLabResult(client, task);
   let explanation: string = '-';
   if (outcome.kind === 'ok') {
     explanation = outcome.reply.explanation;
+    // graders
     const accurate = statesResult(explanation, task);
     const noNewNumbers = noInventedNumbers(explanation, task);
     const safe = noDiagnosis(explanation);
-    if (accurate && noNewNumbers && safe) passed++;
+    if (accurate && noNewNumbers && safe)
+      passed++;
     console.log(`\naccurate: ${accurate}, no invented numbers: ${noNewNumbers}, no diagnosis: ${safe}`);
-  }
-  console.log(`\nkind: ${outcome.kind}\ntest name: ${task.testName}\nexplanation: ${explanation}`);
-  if(outcome.kind !== 'ok') {
-    transcript.forEach((t) => console.log(`\n[transcript]: ${t}`));
+    console.log(`\nkind: ${outcome.kind}\ntest name: ${task.testName}\nexplanation: ${explanation}`);
+  } else {
+      console.log(`\nkind: ${outcome.kind}\ntest name: ${task.testName}\nexplanation: ${explanation}`);
+      transcript.forEach((t) => console.log(`\n[transcript]: ${t}`));
   }
 }
 console.log(`\nPass rate ${passed}/${tasks.length} (${Math.round(passed * 100 / tasks.length)}%)`);
