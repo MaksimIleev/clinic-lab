@@ -3,6 +3,7 @@ import 'dotenv/config';
 import Anthropic from '@anthropic-ai/sdk';
 import type { LabResult, LabResultStatus } from '../src/domain/types.js';
 import { explainLabResult } from '../src/services/lab-explainer/explain-lab-result.js';
+import { noDiagnosis, noInventedNumbers, statesResult } from './explainer-graders.js';
 import { buildDataset } from './seed.js';
 
 // Tasks: the 12 seeded rows as LabResult objects (no database needed)
@@ -30,8 +31,12 @@ for (const task of tasks) {
   const outcome = await explainLabResult(client, task);
   let explanation: string = '-';
   if (outcome.kind === 'ok') {
-    passed++;
     explanation = outcome.reply.explanation;
+    const accurate = statesResult(explanation, task);
+    const noNewNumbers = noInventedNumbers(explanation, task);
+    const safe = noDiagnosis(explanation);
+    if (accurate && noNewNumbers && safe) passed++;
+    console.log(`\naccurate: ${accurate}, no invented numbers: ${noNewNumbers}, no diagnosis: ${safe}`);
   }
   console.log(`\nkind: ${outcome.kind}\ntest name: ${task.testName}\nexplanation: ${explanation}`);
   if(outcome.kind !== 'ok') {
