@@ -71,7 +71,7 @@ patients give the same rows, ids and values on every run. Dates are fixed in 203
 
 ## Lab results (added 2026-12-13, V3)
 
-`lab_results` holds 5 planted rows (no Faker rows, so nothing above changes). `GET /api/patients/:id/lab-results` returns them.
+`lab_results` holds 12 planted rows (no Faker rows, so nothing above changes). `GET /api/patients/:id/lab-results` returns them.
 
 | patient | appointment | test | value | unit | status | why it is there |
 |---|---|---|---|---|---|---|
