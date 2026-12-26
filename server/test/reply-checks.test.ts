@@ -30,6 +30,8 @@ test.each([
   'Measures high-density lipoprotein.',
   'This is a low-dose test.',
   'Measures high-sensitivity CRP.',
+  "LDL is often called the 'bad' cholesterol. Your result is 128 mg/dL.",
+  'LDL is often called "bad" cholesterol. Your result is 128 mg/dL.',
 ])('allowed: %s', (text) => {
   expect(hasJudgement(text)).toBe(false);
 });
@@ -39,7 +41,9 @@ test.each([
   'Your result is low-normal.',
   'Your result is below average.',
   'Your result is normal.',
-  'Measures low-density lipoprotein. Your result is low.'
+  'Measures low-density lipoprotein. Your result is low.',
+  'You have bad cholesterol.',
+  "LDL is the 'bad' cholesterol. Your result is bad.",
 ])('judgement: %s', (text) => {
   expect(hasJudgement(text)).toBe(true);
 });
