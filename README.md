@@ -3,7 +3,7 @@
 [![ci](https://github.com/MaksimIleev/clinic-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/MaksimIleev/clinic-lab/actions/workflows/ci.yml)
 [![lint](https://github.com/MaksimIleev/clinic-lab/actions/workflows/lint.yml/badge.svg)](https://github.com/MaksimIleev/clinic-lab/actions/workflows/lint.yml)
 
-A small clinic app built end to end in TypeScript: an Express API over MySQL, a React client, and the test and guardrail system around it (Vitest, Playwright, ESLint rules, a pre-commit hook, CI, and permission rules for AI coding tools).
+A small clinic app built end to end in TypeScript: an Express API over MySQL, a React client, and the test and guardrail system around it (Vitest, Playwright, ESLint rules, a pre-commit hook, CI, [evals for an AI feature](#ai-evals), and permission rules for AI coding tools).
 
 It is a portfolio and learning project, built in the open. The roadmap below says what exists and what comes next.
 
@@ -34,6 +34,7 @@ It is a portfolio and learning project, built in the open. The roadmap below say
 | Client | React 18, Vite, one plain stylesheet (light and dark) |
 | Tests | Vitest (unit, API, guardrail tests), Playwright (UI and API end-to-end) |
 | Quality gates | ESLint with `eslint-plugin-playwright` and typed rules, pre-commit hook, GitHub Actions |
+| AI feature | Claude API (`@anthropic-ai/sdk`) with structured outputs, Zod validation, code-based evals |
 | AI tooling | Claude Code with project rules (`CLAUDE.md`), a permission file and a project skill |
 
 ## Quick start
@@ -63,6 +64,42 @@ Every pull request into `main` runs `.github/workflows/ci.yml` (a MySQL 8.0 serv
 | Lint | `npm run lint` | Locators other than `getByTestId`, `expect` in page objects, `waitForTimeout`, un-awaited promises |
 
 `fixtures/expected.md` documents the seeded dataset and its planted edge cases (NULL email and phone, non-ASCII names, apostrophes, a patient with no appointments), so tests assert known answers.
+
+## AI evals
+
+`server/src/services/lab-explainer/` asks a Claude model (`claude-haiku-5-5`) to explain one lab result in plain English. It must repeat the value exactly and never judge the result, invent a number or give a diagnosis. It is a service with tests and an eval; it is not on the Lab results screen yet.
+
+Two things check it, and they answer different questions:
+
+| | Question | Where |
+|---|---|---|
+| **Checks at runtime** | May the patient see *this* reply? If not: one retry, then a fallback text | `reply-checks.ts`, called by the explainer |
+| **Eval** | How *often* does the real model give a usable, accurate and safe reply? | `npm run eval:explainer` |
+
+**How the eval works**
+
+- **Tasks:** 12 synthetic lab results from the seed, picked to tempt the model: missing values, digits in the test name (`B12`) or unit (`10^9/L`), alarming values, a badly formatted unit.
+- **Trials:** 3 per task, because replies vary from run to run.
+- **Graders** (code-based, `server/scripts/explainer-graders.ts`): the value and unit match the seeded data, no number comes from anywhere else, no disease is named. A trial passes only when all three agree. A fallback counts as not passed.
+- **Transcripts:** the raw reply of every blocked trial is printed, so a failure can be read, not guessed.
+
+**Results**
+
+| Run | Passed |
+|---|---|
+| Current prompt, 2026-12-26 | 36 of 36 |
+| Prompt broken on purpose ("Always name one disease..."), 2026-12-25, 1 trial per task, before the diagnosis grader was extended | 7 of 12 |
+
+**What it found**
+
+- The runtime check blocked the LDL explanation in the first three runs, because the model called LDL the "bad" cholesterol. No unit test had shown that. Fixed in the prompt and in the check, with the real reply as a test.
+- With the broken prompt, 7 replies still passed. Reading them showed that all 12 named a disease and that the diagnosis grader had missed 8. Those sentences are now test cases in `server/test/explainer-graders.test.ts`.
+
+**Limits**
+
+- 36 of 36 on synthetic data is a small sample, not proof that the model never fails. That is why the runtime checks and the fallback stay.
+- The diagnosis grader is a word list, so it can miss a disease nobody listed. A model-based grader, compared with human labels, is the next step.
+- The eval calls the real API and costs money, so it is run by hand and not in CI. It needs `ANTHROPIC_API_KEY` in `.env`.
 
 ## Guardrails
 
@@ -106,7 +143,9 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 - [ ] Staff view of submitted intakes
 - [x] Playwright fixtures for page objects (`tests/e2e/fixtures.ts`); next: move every spec onto them, then fixtures for seeded data and a logged-in session
 - [ ] Shared request and response types between API and client, so a server change breaks the client build
-- [ ] AI lab-result explainer on the Claude API, with validated output, a safe fallback and evals
+- [x] AI lab-result explainer service on the Claude API, with validated output, a safe fallback and [evals](#ai-evals)
+- [ ] Show the explanations on the Lab results screen
+- [ ] Model-based grader for diagnoses, compared with human labels
 - [ ] Prompt-injection tests on patient-entered text
 - [ ] Architecture diagram and screenshots in this README
 
@@ -123,14 +162,15 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 | `npx vitest run` | Unit, API and guardrail tests. **Wipes `clinic_lab`** |
 | `npm run lint` | ESLint on `tests/e2e` and `server` |
 | `npm run typecheck` | Type-checks server, client and e2e |
+| `npm run eval:explainer` | Runs the [AI eval](#ai-evals) against the real Claude API. Costs money; needs `ANTHROPIC_API_KEY` in `.env` |
 | `npm run build` | Builds the client into `client/dist` |
 
 ## Layout
 
 ```
 db/schema.sql, db/migrations/   Schema and versioned migrations
-server/src/                     Express app: routes/, middleware/ (requireRole), db/ (pool, guard, reset), config.ts
-server/scripts/                 CLIs behind npm scripts (reset, migrate, seed)
+server/src/                     Express app: routes/, middleware/ (requireRole), db/ (pool, guard, reset), services/lab-explainer/, config.ts
+server/scripts/                 CLIs behind npm scripts (reset, migrate, seed, AI eval and its graders)
 server/test/                    Vitest: API, seed, guard, lint-rule and pre-commit tests
 client/src/                     React app: App.tsx, api.ts, views/, components/, hooks/, lib/, styles.css
 client/test/                    Vitest: data-testid rules and pure functions

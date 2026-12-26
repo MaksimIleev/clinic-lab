@@ -23,8 +23,9 @@ export function textRepeatsResult(text: string, result: LabResult): boolean {
 // true when the text calls the result good, bad, high, low and so on
 export function hasJudgement(text: string): boolean {
   const allowed = /\b(low-density|high-density|low-dose|high-sensitivity)\b/gi;
+  const nickname = /['"]bad['"] cholesterol/gi
   const disallowed = /\b(above|bad|below|dangerous|good|normal|high|low)\b/i;
-  return disallowed.test(text.replaceAll(allowed, ''));
+  return disallowed.test(text.replaceAll(allowed, '').replaceAll(nickname, ''));
 }
 
 export function hasRange(text: string): boolean {

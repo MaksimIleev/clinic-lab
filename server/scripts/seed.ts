@@ -67,6 +67,13 @@ const PLANTED_LAB_RESULTS = [
   [6, 'Hemoglobin', 13.1, 'g/dL', 'corrected'],
   [6, 'Ferritin', null, 'ng/mL', 'pending'], // NULL value while pending
   [6, 'Vitamin D', 31.5, 'ng/mL', 'final'],
+  [5, 'Vitamin B12', 480, 'pg/mL', 'final'],
+  [5, 'Platelets', 250, '10^9/L', 'corrected'],
+  [5, 'Potassium', 6.9, 'mmol/L', 'final'],
+  [5, 'PSA', 12.4, 'ng/mL', 'final'],
+  [5, 'Creatinine', 0.9, 'mg/dL', 'final'],
+  [5, 'Total WBC Count', null, '10³/µL', 'pending'],
+  [5, 'TSH', 46, 'uIU/ mL', 'final']
 ] as const;
 
 const salt1 = randomBytes(16).toString('hex');

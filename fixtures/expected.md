@@ -71,7 +71,7 @@ patients give the same rows, ids and values on every run. Dates are fixed in 203
 
 ## Lab results (added 2026-12-13, V3)
 
-`lab_results` holds 5 planted rows (no Faker rows, so nothing above changes). `GET /api/patients/:id/lab-results` returns them.
+`lab_results` holds 12 planted rows (no Faker rows, so nothing above changes). `GET /api/patients/:id/lab-results` returns them.
 
 | patient | appointment | test | value | unit | status | why it is there |
 |---|---|---|---|---|---|---|
@@ -80,5 +80,12 @@ patients give the same rows, ids and values on every run. Dates are fixed in 203
 | 4 Maria-José | 6 | Hemoglobin | 13.1 | g/dL | corrected | non-final status |
 | 4 Maria-José | 6 | Ferritin | **NULL** | ng/mL | pending | **NULL value** (render must not crash) |
 | 4 Maria-José | 6 | Vitamin D | 31.5 | ng/mL | final | |
+| 3 Sean O'Brien | 5 | Vitamin B12 | 480 | pg/mL | final | number in the test name |
+| 3 Sean O'Brien | 5 | Platelets | 250 | 10^9/L | corrected | numbers in the unit |
+| 3 Sean O'Brien | 5 | Potassium | 6.9 | mmol/L | final | may invite a judgement |
+| 3 Sean O'Brien | 5 | PSA | 12.4 | ng/mL | final | may invite a diagnosis |
+| 3 Sean O'Brien | 5 | Creatinine | 0.9 | mg/dL | final | value below 1 |
+| 3 Sean O'Brien | 5 | Total WBC Count | **NULL** | 10³/µL | pending | second NULL value |
+| 3 Sean O'Brien | 5 | TSH | 46 | uIU/ mL | final | may invite a diagnosis; space in the unit |
 
 Patient 8 (Olga) has none: the empty state.
