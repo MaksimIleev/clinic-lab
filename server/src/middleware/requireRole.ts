@@ -4,7 +4,7 @@ import { sessions } from '../auth/sessions';
 
 type Role = "doctor" | "front_desk";
 
-export function requireRole(pool: Pool, role: Role): RequestHandler {
+export function requireRole(pool: Pool, roles: Role[]): RequestHandler {
     return async(req, res, next) => {
         // request header:  Authorization: Bearer <token>
         const token = req.header('Authorization')?.replace('Bearer ', '').trim() ?? '';
@@ -21,7 +21,7 @@ export function requireRole(pool: Pool, role: Role): RequestHandler {
         const row = rows[0];
         if(!row)
             return res.status(401).json({ error: 'Unauthorized'});
-        if(row.role !== role)
+        if(!roles.includes(row.role))
             return res.status(403).json({ error: 'Forbidden'});
 
         // success
