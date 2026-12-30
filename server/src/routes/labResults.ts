@@ -6,7 +6,7 @@ import { requireRole } from '../middleware/requireRole.js';
 export function labResultsRouter(pool: Pool): Router {
   const router = Router();
    /**
-   * GET /api/patients/:id/lab-results — reuires 'doctor' or 'front_desk' role, returns every lab result from that patient's appointments.
+   * GET /api/patients/:id/lab-results — requires 'doctor' or 'front_desk' role, returns every lab result from that patient's appointments.
    * 400 for a malformed id, 401 for no valid token, 403 for a wrong role, 404 for an unknown patient,
    * 200 with [] for a patient with no results.
    */

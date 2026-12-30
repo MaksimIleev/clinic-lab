@@ -7,7 +7,7 @@ export function frontDeskRouter(pool: Pool): Router {
 
   /**
    * GET /api/front-desk/schedule - requires 'front_desk' role
-   * 401 for no valid token
+   * 401 for no valid token, 403 for a wrong role
    * 200 { schedules: [] }
    */
   router.get('/front-desk/schedule', requireRole(pool, ['front_desk']), (_req, res) => {
