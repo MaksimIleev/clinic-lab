@@ -122,12 +122,15 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 
 **Enforced today**
 - Passwords stored as salted `scrypt` hashes, compared in constant time; login answers with one generic 401 for any failure.
-- `requireRole` on `GET /api/admin/visits` (doctor) and `GET /api/front-desk/schedule` (front desk): no session gives 401, wrong role gives 403. Covered by API tests.
+- `requitreRole` checks authorization token and user's `role, no session gives 401, wrong role gives 403. Covered by API tests:
+   `GET /api/admin/visits` (doctor)
+   `GET /api/front-desk/schedule` (front_desk)
+   `GET /api/patients/:id/lab-results` (doctor, front_desk)
 - Every write route validates its input and answers 400 with per-field errors; every SQL query uses placeholders.
 - `.env` is git-ignored and was never committed; CI uses the fake values from `.env.example`.
 
 **Not enforced yet**
-- The patient-data routes (`/api/patients`, `/api/patients/:id/appointments`, `/api/patients/:id/lab-results`, `/api/appointments`) do not check a session or role.
+- The patient-data routes (`/api/patients`, `/api/patients/:id/appointments`, `/api/appointments`) do not check a session or role.
 - The client has no login screen; the staff/patient split is a UI layout only, and hiding a screen protects nothing on its own.
 - Sessions live in server memory and are lost on restart.
 

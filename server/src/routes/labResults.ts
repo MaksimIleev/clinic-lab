@@ -3,12 +3,13 @@ import type { Pool, RowDataPacket } from 'mysql2/promise';
 import type { ErrorResponse, LabResult, LabResultsResponse } from '../domain/types.js';
 import { requireRole } from '../middleware/requireRole.js';
 
-// GET /api/patients/:id/lab-results — every lab result from that patient's appointments.
-// 400 for a malformed id, 404 for an unknown patient, 200 with [] for a patient with no results.
 export function labResultsRouter(pool: Pool): Router {
   const router = Router();
-
-  // 401 - (no valid token),  403 -(wrong role)
+   /**
+   * GET /api/patients/:id/lab-results — reuires 'doctor' or 'front_desk' role, returns every lab result from that patient's appointments.
+   * 400 for a malformed id, 401 for no valid token, 403 for a wrong role, 404 for an unknown patient,
+   * 200 with [] for a patient with no results.
+   */
   router.get('/patients/:id/lab-results', requireRole(pool, ['doctor', 'front_desk']), async (req: Request<{ id: string }>, res: Response<LabResultsResponse | ErrorResponse>) => {
     const patientId = req.params.id;
     if (!/^[0-9]+$/.test(patientId)) return void res.status(400).json({ error: 'Invalid patient id parameter' });

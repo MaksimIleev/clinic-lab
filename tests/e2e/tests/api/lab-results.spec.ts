@@ -120,3 +120,10 @@ test(`200, with role 'front_desk'`, async ({ request }) => {
     const json = await response.json();
     expect(json.labResults).toHaveLength(3);
 });
+
+test(`401, { error: 'Unauthorized' } with unknown patient id'`, async ({ request }) => {
+    const response = await request.get<ErrorResponse>('/api/patients/9999/lab-results');
+    expect(response.status()).toBe(401);
+    const json = await response.json();
+    expect(json).toEqual({ error: 'Unauthorized' });
+});
