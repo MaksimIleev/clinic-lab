@@ -4,7 +4,7 @@ const labResult = { "id": 1, "visitId": 1, "testName": "Hemoglobin A1c", "value"
 
 test('nothing chosen: no table, no error', async({ labResultsPage }) => {
     await labResultsPage.goto();
-    // nothig selected
+    // nothing selected
     await expect(labResultsPage.select).toBeVisible();
     await expect(labResultsPage.labResultsError).toBeHidden();
     await expect(labResultsPage.labResultsTable).toBeHidden();
@@ -58,7 +58,7 @@ test('no lab results', async({ page, labResultsPage }) => {
 
 test('internal error', async({ page, labResultsPage }) => {
     await labResultsPage.goto();
-    // mock empty result
+    // mock error
     await page.route("**/lab-results", async(route) => {
         await route.fulfill({ status: 500, json: { error: 'Internal error' }});
     });
