@@ -1,4 +1,6 @@
+import type { Express } from 'express';
 import mysql from 'mysql2/promise';
+import request from 'supertest';
 import { loadConfig, type DbConfig } from '../src/config.js';
 
 // Test DB = the disposable clinic_lab database from .env (loaded by vitest.config.ts). Tests wipe it.
@@ -60,4 +62,17 @@ export function firstName(db: DbConfig): Promise<string> {
     const [rows] = await conn.query<mysql.RowDataPacket[]>('SELECT first_name FROM patients ORDER BY id LIMIT 1');
     return rows[0].first_name as string;
   });
+}
+
+// Seeded staff users (server/scripts/seed.ts), one per role. Fake accounts, local test data only.
+const STAFF = {
+  doctor: { email: 'doctor1@example.com', password: 'test-password1' },
+  front_desk: { email: 'desk1@example.com', password: 'test-password3' },
+};
+
+// Logs in through the real POST /api/login and returns the session token. Seed the database first.
+export async function tokenFor(app: Express, role: keyof typeof STAFF): Promise<string> {
+  const res = await request(app).post('/api/login').send(STAFF[role]);
+  if (res.status !== 200) throw new Error(`Login as ${role} failed with status ${res.status}`);
+  return res.body.token as string;
 }

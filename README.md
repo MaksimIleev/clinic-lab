@@ -125,19 +125,19 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 - `requireRole` checks the session token and the user's role: no session gives 401, wrong role gives 403. It protects these routes, each with API tests:
   - `GET /api/admin/visits` (doctor)
   - `GET /api/front-desk/schedule` (front desk)
-  - `GET /api/patients/:id/lab-results` (doctor, front desk). There is no 403 test here, because both existing roles are allowed.
+  - `GET /api/patients/:id`, `GET /api/patients/:id/appointments` and `GET /api/patients/:id/lab-results` (doctor, front desk). There is no 403 test for these, because both existing roles are allowed.
 - Every write route validates its input and answers 400 with per-field errors; every SQL query uses placeholders.
 - `.env` is git-ignored and was never committed; CI uses the fake values from `.env.example`.
 
 **Not enforced yet**
-- The patient-data routes (`/api/patients`, `/api/patients/:id/appointments`, `/api/appointments`) do not check a session or role.
+- The patient list and search (`GET /api/patients`) and the appointment routes (`GET` and `POST /api/appointments`, `PATCH /api/appointments/:id/status`) do not check a session or role.
 - Only the Lab results screen asks for a login. The staff/patient split is a UI layout only, and hiding a screen protects nothing on its own: the API's 401 does.
 - The client keeps the token in memory, so a page refresh logs the user out. There is no logout button, and the client does not return to the login form when a session is no longer valid.
 - Sessions live in server memory and are lost on restart.
 
 **Planned**
 - Login in front of the whole staff app; the role decides which app a user sees.
-- `requireRole` on every patient-data route, deny by default, with a 401 / 403 / 200 test for each.
+- `requireRole` on the remaining patient-data routes, deny by default, with a 401 / 403 / 200 test for each.
 - A `patient` role, and intake through a one-time link that expires instead of an open page.
 - A read-only database user as the only account any AI feature gets.
 

@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import type { Patient, PatientListItem, PatientListResponse, Visit } from '../domain/types.js';
+import { requireRole } from '../middleware/requireRole.js';
 
-// GET /api/patients/:id body: 200 { patient } | 404 { error }. Typed so a wrong res.json shape fails typecheck.
 export type PatientResponse = { patient: Patient } | { error: string };
 export type AppointmentsResponse = { appointments: Visit[] } | { error: string }
 
@@ -37,8 +37,12 @@ export function patientsRouter(pool: Pool): Router {
     }));
     res.json({ patients });
   });
-  // GET /api/patients/:id → 200 { patient: Patient } | 404 { error }
-  router.get('/patients/:id', async (req: Request<{ id: string }>, res: Response<PatientResponse>) => {
+  /**
+   * GET /api/patients/:id → 200 { patient: Patient } required roles: 'doctor' or 'front_desk'
+   * 400 for malformed :id parameter, 401 for no valid auth token, 404 for unknown patient id
+   * Note: no 403 because all available roles are allowed to access this endpoint
+   */
+  router.get('/patients/:id', requireRole(pool, ['doctor', 'front_desk']), async (req: Request<{ id: string }>, res: Response<PatientResponse>) => {
     // validate params
     if (!/^[0-9]+$/.test(req.params.id)) {
        return res.status(400).json({ error: 'Malformed request'});
@@ -54,8 +58,12 @@ export function patientsRouter(pool: Pool): Router {
     res.json({ patient: row as Patient }); // boundary: `as` tells tsc only; the SELECT column list must match Patient
   });
 
-  // GET: /api/patients/:id/appointments
-  router.get('/patients/:id/appointments', async(req: Request<{ id: string}>, res: Response<AppointmentsResponse>) => {
+   /**
+   * GET: /api/patients/:id/appointments → 200 { appointments: Visit[] } required roles: 'doctor' or 'front_desk'
+   * 400 for malformed :id parameter, 401 for no valid auth token, 404 for unknown patient id
+   * Note: no 403 because all available roles are allowed to access this endpoint
+   */
+  router.get('/patients/:id/appointments', requireRole(pool, ['doctor', 'front_desk']), async(req: Request<{ id: string}>, res: Response<AppointmentsResponse>) => {
     const patientId = req.params.id;
     // validate params
     if (!/^[0-9]+$/.test(patientId)) {
