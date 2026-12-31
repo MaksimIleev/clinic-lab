@@ -5,6 +5,7 @@ import { BookingView } from '../src/views/BookingView';
 import { IntakeView } from '../src/views/IntakeView';
 import { PatientsView } from '../src/views/PatientsView';
 import { LabResultsView } from '../src/views/LabResultsView';
+import { LoginView } from '../src/views/LoginView';
 import { LabResultsTable } from '../src/components/LabResultsTable';
 import type { LabResult } from '../../server/src/domain/types';
 
@@ -12,21 +13,22 @@ beforeAll(() => {
   vi.stubGlobal('window', { location: { hash: '' } }); // App reads the hash while rendering
 });
 
+const Login = () => <LoginView onLogin={() => {}} />; // LoginView needs its prop
 const html = (C: () => React.JSX.Element) => renderToStaticMarkup(<C />);
 const idsIn = (markup: string) => [...markup.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]);
 const duplicates = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== i);
 const controlsIn = (markup: string) => markup.match(/<(input|select|textarea|button|a)\b[^>]*>/g) ?? [];
 
 test('every input, select, textarea, button and anchor has a data-testid', () => {
-  const controls = [App, PatientsView, BookingView, IntakeView, LabResultsView].flatMap((C) => controlsIn(html(C)));
+  const controls = [App, PatientsView, BookingView, IntakeView, LabResultsView, Login].flatMap((C) => controlsIn(html(C)));
   expect(controls.length).toBeGreaterThan(20);
   for (const tag of controls) expect(tag, tag).toMatch(/data-testid="[^"]+"/);
 });
 
 test('no data-testid appears twice, within a view or across the app', () => {
-  for (const C of [App, PatientsView, BookingView, IntakeView, LabResultsView]) expect(duplicates(idsIn(html(C)))).toEqual([]);
+  for (const C of [App, PatientsView, BookingView, IntakeView, LabResultsView, Login]) expect(duplicates(idsIn(html(C)))).toEqual([]);
   // App already contains the patients view, so combine App + booking + intake.
-  expect(duplicates([App, BookingView, IntakeView, LabResultsView].flatMap((C) => idsIn(html(C))))).toEqual([]);
+  expect(duplicates([App, BookingView, IntakeView, LabResultsView, Login].flatMap((C) => idsIn(html(C))))).toEqual([]);
 });
 
 test('the intake form has at least 12 fields', () => {

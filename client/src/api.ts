@@ -13,10 +13,19 @@ export class ApiRequestError extends Error {
   }
 }
 
+let token: string|null = null;
+export function setAuthToken(authToken: string|null) {
+  token = authToken;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if(token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
   let res: Response;
   try {
-    res = await fetch(path, init);
+    res = await fetch(path, { ...init, headers });
   } catch {
     throw new ApiRequestError('API unreachable', 0);
   }
@@ -75,4 +84,9 @@ export type IntakeInput = {
 
 export function submitIntake(input: IntakeInput): Promise<{ patientId: number; intakeId: number }> {
   return postJson('/api/intake', input);
+}
+
+export async function login(email: string, password:string): Promise<void> {
+  const resp = await postJson<{ token: string }>('/api/login', { email, password });
+  setAuthToken(resp.token);
 }
