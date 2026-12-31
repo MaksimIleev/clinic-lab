@@ -1,8 +1,28 @@
 import { expect, test } from '@playwright/test';
 import { Patient } from '../../../../server/src/domain/types';
+import { tokenFor } from '../../helpers/auth';
 
 test('known patient is returned', async ({ request }) => {
-  const res = await request.get('/api/patients/1');
+  const token = await tokenFor(request, 'doctor');
+  const res = await request.get('/api/patients/1', { headers: { Authorization: `Bearer ${token}`} });
+  // status, then the body
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body).toEqual({
+    patient: {
+        id: 1,
+        firstName: 'Ann',
+        lastName: 'Becker',
+        dateOfBirth: '1985-03-12',
+        email: 'ann.becker@example.test',
+        phone: '+1-555-0101'
+    }
+  });
+});
+
+test('get patient - with "front_desk" role', async ({ request }) => {
+  const token = await tokenFor(request, 'front_desk');
+  const res = await request.get('/api/patients/1', { headers: { Authorization: `Bearer ${token}`} });
   // status, then the body
   expect(res.status()).toBe(200);
   const body = await res.json();
@@ -19,15 +39,29 @@ test('known patient is returned', async ({ request }) => {
 });
 
 test('unknown patient is 404', async ({ request }) => {
-  const res = await request.get('/api/patients/9999');
+  const token = await tokenFor(request, 'doctor');
+  const res = await request.get('/api/patients/9999', { headers: { Authorization: `Bearer ${token}`} });
   // status and body
   expect(res.status()).toBe(404);
   const body = await res.json();
   expect(body).toEqual({ error: 'Patient not found'});
 });
 
+/**
+ * No auth header - 401 Unauthorized
+ * Note: no 403 error, because all roles are allowed for this api
+ */
+test('get patient - no auth header', async ({ request }) => {
+  const res = await request.get('/api/patients/1');
+  // status, then the body
+  expect(res.status()).toBe(401);
+  const body = await res.json();
+  expect(body).toEqual({ error: 'Unauthorized' });
+});
+
 test('patient with appointments gets them in date order', async ({ request }) => {
-  const res = await request.get('/api/patients/1/appointments');
+  const token = await tokenFor(request, 'doctor');
+  const res = await request.get('/api/patients/1/appointments', { headers: { Authorization: `Bearer ${token}`} });
   // status, then the whole body, from the seed's planted rows
   expect(res.status()).toBe(200);
   const body = await res.json();
@@ -50,17 +84,51 @@ test('patient with appointments gets them in date order', async ({ request }) =>
 });
 
 test('appointments come back by date, not by id', async ({ request }) => {
-  const res = await request.get('/api/patients/12/appointments');
+  const token = await tokenFor(request, 'doctor');
+  const res = await request.get('/api/patients/12/appointments', { headers: { Authorization: `Bearer ${token}`} });
   expect(res.status()).toBe(200);
   const { appointments } = await res.json();
   expect(appointments.map((a: { id: number }) => a.id)).toEqual([16, 17, 15]);
 });
 
 test('patient with no appointments gets an empty list', async ({ request }) => {
-  const res = await request.get('/api/patients/8/appointments');
+  const token = await tokenFor(request, 'doctor');
+  const res = await request.get('/api/patients/8/appointments', { headers: { Authorization: `Bearer ${token}`} });
   // status and body
   expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({ appointments: []})
+});
+
+test('get appointments - no auth header', async ({ request }) => {
+  const res = await request.get('/api/patients/1/appointments');
+  // status, then the body
+  expect(res.status()).toBe(401);
+  const body = await res.json();
+  expect(body).toEqual({ error: 'Unauthorized' });
+});
+
+test('get appointments- with "front_desk" role', async ({ request }) => {
+  const token = await tokenFor(request, 'front_desk');
+  const res = await request.get('/api/patients/1/appointments', { headers: { Authorization: `Bearer ${token}`} });
+  // status and body
+  expect(res.status()).toBe(200);
+  const json = await res.json();
+  expect(json).toEqual({ appointments: [
+    {
+        id: 1,
+        patientId: 1,
+        reason: 'Annual checkup',
+        scheduledAt: '2030-03-04 09:00:00',
+        status: 'completed'
+    },
+    {
+        id: 2,
+        patientId: 1,
+        reason: 'Follow-up',
+        scheduledAt: '2030-06-10 10:30:00',
+        status: 'scheduled'
+    }
+  ]})
 });
 
 test('patient list: empty q returns all, q filters', async ({ request }) => {
