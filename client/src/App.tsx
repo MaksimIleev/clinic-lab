@@ -4,6 +4,7 @@ import { BookingView } from './views/BookingView';
 import { IntakeView } from './views/IntakeView';
 import { PatientsView } from './views/PatientsView';
 import { LabResultsView } from './views/LabResultsView';
+import { LoginView } from './views/LoginView'
 
 type Route = 'patients' | 'book' | 'intake' | 'results';
 const parseRoute = (): Route => {
@@ -14,6 +15,7 @@ const parseRoute = (): Route => {
 export function App() {
   const [health, setHealth] = useState('Checking API…');
   const [route, setRoute] = useState<Route>(parseRoute);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
     getHealth()
@@ -58,7 +60,7 @@ export function App() {
       </nav>
       {route === 'patients' && <PatientsView />}
       {route === 'book' && <BookingView />}
-      {route === 'results' && <LabResultsView />}
+      {route === 'results' && (loggedIn ? <LabResultsView /> : <LoginView onLogin={()=> setLoggedIn(true)}/>)}
     </main>
   );
 }

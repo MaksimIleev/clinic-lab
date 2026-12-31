@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage';
 import { IntakePage } from './pages/IntakePage';
 import { PatientsPage } from './pages/PatientsPage';
 import { LabResultsPage } from './pages/LabResultsPage';
+import { LoginPage } from './pages/LoginPage';
 
 type PageObjects = {
   homePage: HomePage;
@@ -14,6 +15,7 @@ type PageObjects = {
   bookingPage: BookingPage;
   intakePage: IntakePage;
   labResultsPage: LabResultsPage;
+  loginPage: LoginPage;
 };
 
 export const test = base.extend<PageObjects>({
@@ -32,6 +34,9 @@ export const test = base.extend<PageObjects>({
   },
   labResultsPage: async ({ page }, use) => {
     await use(new LabResultsPage(page));
+  },
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
   },
 });
 

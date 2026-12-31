@@ -2,18 +2,19 @@ import { expect, test } from '../fixtures';
 
 const labResult = { "id": 1, "visitId": 1, "testName": "Hemoglobin A1c", "value": null, "unit": "%", "status": "pending" };
 
-test('nothing chosen: no table, no error', async({ labResultsPage }) => {
+test.beforeEach(async({ loginPage, labResultsPage }) => {
     await labResultsPage.goto();
+    await loginPage.login('doctor1@example.com', 'test-password1');
+})
+
+test('nothing chosen: no table, no error', async({ labResultsPage }) => {
     // nothing selected
     await expect(labResultsPage.select).toBeVisible();
     await expect(labResultsPage.labResultsError).toBeHidden();
     await expect(labResultsPage.labResultsTable).toBeHidden();
 })
 
-// Known problem: the client has no login and sends no token, so the API answers 401.
-// When the login screen exists, change test.fail back to test.
-test.fail('Ann (1): her two rows with their real values', async({ labResultsPage }) => {
-    await labResultsPage.goto();
+test('Ann (1): her two rows with their real values', async({ labResultsPage }) => {
     await labResultsPage.selectPatientId(1); // Ann Backer
     await expect(labResultsPage.labResultsTable).toBeVisible();
     await expect(labResultsPage.labResultsError).toBeHidden();
@@ -28,7 +29,6 @@ test.fail('Ann (1): her two rows with their real values', async({ labResultsPage
 })
 
 test('a pending result shows — and "1 pending"', async({ page, labResultsPage }) => {
-    await labResultsPage.goto();
     // mock pending result
     await page.route("**/lab-results", async(route) => {
         await route.fulfill({ status: 200, json: {
@@ -45,7 +45,6 @@ test('a pending result shows — and "1 pending"', async({ page, labResultsPage 
 });
 
 test('no lab results', async({ page, labResultsPage }) => {
-    await labResultsPage.goto();
     // mock empty result
     await page.route("**/lab-results", async(route) => {
         await route.fulfill({ status: 200, json: {"labResults": [] }});
@@ -57,7 +56,6 @@ test('no lab results', async({ page, labResultsPage }) => {
 });
 
 test('internal error', async({ page, labResultsPage }) => {
-    await labResultsPage.goto();
     // mock error
     await page.route("**/lab-results", async(route) => {
         await route.fulfill({ status: 500, json: { error: 'Internal error' }});
@@ -69,8 +67,6 @@ test('internal error', async({ page, labResultsPage }) => {
 });
 
 test('loading', async({ page, labResultsPage }) => {
-    await labResultsPage.goto();
-
     let resolveRequest!: () => void;
     const gate = new Promise<void>((resolve) => { resolveRequest = resolve; });
     await page.route("**/lab-results", async(route) => {

@@ -1,5 +1,5 @@
 type InputFieldProps = {
-    type: 'text' | 'datetime-local'
+    type: 'text' | 'password' | 'datetime-local'
     value: string
     onChange: (value: string) => void
     testId: string
