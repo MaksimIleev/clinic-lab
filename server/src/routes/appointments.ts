@@ -3,6 +3,7 @@ import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { z } from 'zod';
 import { isRealDate, sendValidationError } from './validation.js';
 import type {  Visit, VisitStatus} from '../domain/types.js';
+import { requireRole } from '../middleware/requireRole.js';
 
 export const VALID_STATUSES: VisitStatus[] = ['scheduled', 'completed', 'cancelled', 'no_show'];
 const DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
@@ -39,10 +40,15 @@ const ParamsSchema = z.object({
     .pipe(z.number().positive({error: 'Id cannot be 0'}))
 })
 
-// POST /appointments → 201 { appointment } | 400 validation | 404 unknown patient | 409 same patient and time already booked.
 export function appointmentsRouter(pool: Pool): Router {
   const router = Router();
-  router.post('/appointments', async (req, res) => {
+
+  /**
+   * POST /appointments → 201 { appointment }, requires 'doctor' | 'front_desk' role
+   * 400 validation for malformed payload, 401 for no valid auth token, 404 for unknown patient, 409 for same patient and time already booked.
+   * Note: no 403, all roles are allowed to access endpoint
+   */
+  router.post('/appointments', requireRole(pool, ['doctor', 'front_desk']), async (req, res) => {
     const parsed = BookingSchema.safeParse(req.body);
     if (!parsed.success) return sendValidationError(res, parsed.error);
     const { patientId, scheduledAt } = parsed.data;
@@ -69,10 +75,13 @@ export function appointmentsRouter(pool: Pool): Router {
   });
 
   /**
-   * GET /api/appointments?status='scheduled'|'completed'|'cancelled'|'no_show'
+   * GET /api/appointments?status='scheduled'|'completed'|'cancelled'|'no_show' -> 200 { appointments: Visit[] }
    * Generic order: Request<Params, Res, Body, ReqQuery>
+   * Requires 'doctor' | 'front_desk' role
+   * 400 for invalid status in payload, 401 for no valid token
+   * Note: no 403, all roles are allowed
    * */
-  router.get('/appointments', async(req: Request<{}, AppointmentsResponse, {}, AppointmentsQuery>, res: Response<AppointmentsResponse>) => {
+  router.get('/appointments', requireRole(pool, ['doctor', 'front_desk']), async(req: Request<{}, AppointmentsResponse, {}, AppointmentsQuery>, res: Response<AppointmentsResponse>) => {
 
     const statuses = [req.query.status].flat().filter(Boolean);
 
@@ -106,8 +115,12 @@ export function appointmentsRouter(pool: Pool): Router {
     return res.status(200).json({ appointments: result as Visit[]})
   })
 
-  // PATCH /api/appointments/:id/status
-  router.patch('/appointments/:id/status', async (req: Request<{id: string}>, res: Response<AppointmentStatusResponse>) => {
+  /**
+   * PATCH /api/appointments/:id/status -> 200 { appointment: Visit}, requires 'doctor' | 'front_desk' role
+   * 400 for malformed status in payload, 401 for no valid token, 404 for not found appointment
+   * Note: no 403, all roles are allowed
+   */
+  router.patch('/appointments/:id/status', requireRole(pool, ['doctor', 'front_desk']), async (req: Request<{id: string}>, res: Response<AppointmentStatusResponse>) => {
     const parsedParam = ParamsSchema.safeParse(req.params);
     if (!parsedParam.success) return sendValidationError(res, parsedParam.error)
     const { id } = parsedParam.data;

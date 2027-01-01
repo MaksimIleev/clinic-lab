@@ -125,26 +125,29 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 - `requireRole` checks the session token and the user's role: no session gives 401, wrong role gives 403. It protects these routes, each with API tests:
   - `GET /api/admin/visits` (doctor)
   - `GET /api/front-desk/schedule` (front desk)
-  - `GET /api/patients`, `GET /api/patients/:id`, `GET /api/patients/:id/appointments` and `GET /api/patients/:id/lab-results` (doctor, front desk). There is no 403 test for these, because both existing roles are allowed.
+  - `GET /api/patients`, `GET /api/patients/:id`, `GET /api/patients/:id/appointments` and `GET /api/patients/:id/lab-results` (doctor, front desk)
+  - `GET /api/appointments`, `POST /api/appointments` and `PATCH /api/appointments/:id/status` (doctor, front desk)
+
+  There is no 403 test for the patient and appointment routes, because both existing roles are allowed.
 - The whole staff app sits behind one login check in `client/src/App.tsx`, so a new staff screen is behind it too. That only hides screens: the API's 401 protects the data.
 - Every write route validates its input and answers 400 with per-field errors; every SQL query uses placeholders.
 - `.env` is git-ignored and was never committed; CI uses the fake values from `.env.example`.
 
 **Not enforced yet**
-- The appointment routes (`GET` and `POST /api/appointments`, `PATCH /api/appointments/:id/status`) do not check a session or role.
+- A new API route is open until someone adds `requireRole` to it.
 - The client keeps the token in memory, so a page refresh logs the user out. There is no logout button, and the client does not return to the login form when a session is no longer valid.
 - Sessions live in server memory and are lost on restart.
 
 **Planned**
 - The role decides which app a user sees.
-- `requireRole` on the appointment routes, deny by default, with a 401 / 403 / 200 test for each.
+- Deny by default: a new API route refuses requests until a rule allows them.
 - A `patient` role, and intake through a one-time link that expires instead of an open page.
 - A read-only database user as the only account any AI feature gets.
 
 ## What's next
 
 - [x] Login in front of the whole staff app: the client sends the session token
-- [ ] Role checks on every patient-data route; the appointment routes are left (see above)
+- [x] Role checks on every patient-data route (see above)
 - [ ] Staff view of submitted intakes
 - [x] Playwright fixtures for page objects (`tests/e2e/fixtures.ts`); next: move every spec onto them, then fixtures for seeded data and a logged-in session
 - [ ] Shared request and response types between API and client, so a server change breaks the client build
