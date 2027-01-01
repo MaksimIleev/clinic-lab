@@ -3,13 +3,16 @@ import { beforeEach, expect, test } from 'vitest';
 import { seedDb } from '../scripts/seed.js';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db/pool.js';
-import { count, testDb } from './helpers.js';
+import { count, testDb, tokenFor } from './helpers.js';
 
 const app = createApp({ pool: createPool(testDb) });
-const book = (body: object) => request(app).post('/api/appointments').send(body);
+const book = (body: object) => request(app).post('/api/appointments').set({ authorization: `Bearer ${token}`}).send(body);
+
+let token = '';
 
 beforeEach(async () => {
   await seedDb(testDb);
+  token = await tokenFor(app, 'doctor');
 });
 
 test('books an appointment and returns it with status scheduled', async () => {
@@ -66,7 +69,7 @@ test('booking the same patient at the same time twice gives 409', async () => {
 });
 
 test('GET /appointments?status=scheduled', async () => {
-  const res = await request(app).get('/api/appointments?status=scheduled')
+  const res = await request(app).get('/api/appointments?status=scheduled').set({ authorization: `Bearer ${token}`});
   expect(res.status).toBe(200);
   expect(res.body).toHaveProperty('appointments');
   expect(res.body.appointments.length).toBe(6);
@@ -77,7 +80,7 @@ test('GET /appointments?status=scheduled', async () => {
 });
 
 test('GET /appointments?status=scheduled&status=completed', async () => {
-  const res = await request(app).get('/api/appointments?status=scheduled&status=completed')
+  const res = await request(app).get('/api/appointments?status=scheduled&status=completed').set({ authorization: `Bearer ${token}`});
   expect(res.status).toBe(200);
   expect(res.body).toHaveProperty('appointments');
   const appointments = res.body['appointments'];
@@ -85,19 +88,19 @@ test('GET /appointments?status=scheduled&status=completed', async () => {
 });
 
 test('GET /appointments?status={invalid}', async () => {
-  const res = await request(app).get('/api/appointments?status=invalidStatus')
+  const res = await request(app).get('/api/appointments?status=invalidStatus').set({ authorization: `Bearer ${token}`});
   expect(res.status).toBe(400);
   expect(res.body).toEqual({ error: "Invalid status: 'invalidStatus'. Allowed statuses: scheduled, completed, cancelled, no_show"})
 });
 
 test('GET /appointments?status= should return all', async () => {
-  const res = await request(app).get('/api/appointments?status=')
+  const res = await request(app).get('/api/appointments?status=').set({ authorization: `Bearer ${token}`});
   expect(res.status).toBe(200);
   expect(res.body['appointments']).toHaveLength(27)
 });
 
 test('GET /appointments should return all', async () => {
-  const res = await request(app).get('/api/appointments')
+  const res = await request(app).get('/api/appointments').set({ authorization: `Bearer ${token}`});
   expect(res.status).toBe(200);
   expect(res.body['appointments']).toHaveLength(27)
 });

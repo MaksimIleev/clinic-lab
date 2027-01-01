@@ -1,5 +1,6 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
 import { Visit, VisitStatus} from '../../../../server/src/domain/types'
+import { tokenFor } from '../../helpers/auth';
 
 async function getAppointmentsByStatus(status: VisitStatus, appointments: Visit[]): Promise<Visit[]> {
     return appointments.filter((a) => { return a.status === status });
@@ -35,14 +36,24 @@ type AppointmentData = {
   reason: string
 }
 async function createAppointment(request: APIRequestContext, data: AppointmentData): Promise<Visit> {
-  const appointment = await request.post('/api/appointments', { data });
+  const appointment = await request.post('/api/appointments', { data, headers: { Authorization: `Bearer ${doctorToken}`} });
   expect(appointment.status()).toBe(201);
   const json = await appointment.json();
   return json.appointment as Visit
 }
 
+let doctorToken = '';
+let deskToken = '';
+
+test.beforeAll(async ({ request }) => {
+  doctorToken = await tokenFor(request, 'doctor');
+  deskToken = await tokenFor(request, 'front_desk');
+})
+
 test('status filter returns only that status', async ({ request }) => {
-  const res = await request.get('/api/appointments?status=completed');
+  const res = await request.get('/api/appointments?status=completed', {
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   // status, how many, and what must be true of every item
   expect(res.status()).toBe(200);
   const body = await res.json();
@@ -54,7 +65,9 @@ test('status filter returns only that status', async ({ request }) => {
 });
 
 test('no filter returns every appointment', async ({ request }) => {
-  const res = await request.get('/api/appointments');
+  const res = await request.get('/api/appointments', {
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   // status and how many
   expect(res.status()).toBe(200);
   const body = await res.json();
@@ -91,7 +104,9 @@ test('no filter returns every appointment', async ({ request }) => {
 });
 
 test('unknown status is refused', async ({ request }) => {
-  const res = await request.get('/api/appointments?status=bogus');
+  const res = await request.get('/api/appointments?status=bogus', {
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   // status and body
   expect(res.status()).toBe(400);
   const body = await res.json();
@@ -115,16 +130,17 @@ test('booking creates an appointment, and the same slot is refused', async ({ re
   const id = res.patientId;
 
   const data = { patientId: id, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' };
-  const first = await request.post('/api/appointments', { data });
+  const first = await request.post('/api/appointments', { data, headers: { Authorization: `Bearer ${doctorToken}`} });
   expect(first.status()).toBe(201);
 
-  const second = await request.post('/api/appointments', { data });
+  const second = await request.post('/api/appointments', { data, headers: { Authorization: `Bearer ${doctorToken}`} });
   expect(second.status()).toBe(409);
 });
 
 test('booking for an unknown patient is 404', async ({ request }) => {
   const res = await request.post('/api/appointments', {
     data: { patientId: 9999, scheduledAt: '2031-02-10T10:00' },
+    headers: { Authorization: `Bearer ${doctorToken}`}
   });
   // status and body
   expect(res.status()).toBe(404);
@@ -145,6 +161,7 @@ for (const d of data) {
     test (`booking with a '${d.scheduledAt}' time is 400 ${d.response.fields['scheduledAt']}`, async({ request }) => {
       const res = await request.post('/api/appointments', {
         data: { patientId: 1, scheduledAt: d.scheduledAt },
+        headers: { Authorization: `Bearer ${doctorToken}`}
       });
       expect(res.status()).toBe(400);
       expect(await res.json()).toEqual(d.response);
@@ -154,7 +171,10 @@ for (const d of data) {
 test('PATCH /appointments/:id/status - 200', async({request}) => {
   const intake = await createIntake(request);
   const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
-  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(200);
   const json = await res.json();
   expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
@@ -165,13 +185,19 @@ test('PATCH /appointments/:id/status with {status: <same_status>  - 200', async(
   const intake = await createIntake(request);
   const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
   // First update
-  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(200);
   const json = await res.json();
   expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
   expect(json.appointment.status, 'Updated appointment status').toBe('no_show')
   // Second update
-  const res2 = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'no_show'}});
+  const res2 = await request.patch(`/api/appointments/${appointment.id}/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res2.status()).toBe(200);
   const json2 = await res2.json();
   expect(json2.appointment.id, 'Appointment id should match').toBe(appointment.id);
@@ -185,7 +211,10 @@ test(`PATCH /appointments/:id/status with all statuses - 200`, async({request}) 
    const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
    // update
    for (const status of allowedStatuses) {
-      const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: status}});
+      const res = await request.patch(`/api/appointments/${appointment.id}/status`, {
+        data: { status: status},
+        headers: { Authorization: `Bearer ${doctorToken}`}
+      });
       expect(res.status()).toBe(200);
       const json = await res.json();
       expect(json.appointment.id, 'Appointment id should match').toBe(appointment.id);
@@ -194,13 +223,19 @@ test(`PATCH /appointments/:id/status with all statuses - 200`, async({request}) 
 })
 
 test('PATCH /appointments/1e3/status - 400 Malformed request', async({request}) => {
-  const res = await request.patch(`/api/appointments/1e3/status`, { data: { status: 'no_show'}});
+  const res = await request.patch(`/api/appointments/1e3/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(400);
   expect(await res.json()).toEqual({ error: 'Validation failed', fields: { id: 'Malformed request'}});
 })
 
 test('PATCH /appointments/0/status - 400 Malformed request', async({request}) => {
-  const res = await request.patch(`/api/appointments/0/status`, { data: { status: 'no_show'}});
+  const res = await request.patch(`/api/appointments/0/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(400);
   expect(await res.json()).toEqual({ error: 'Validation failed', fields: { id: 'Id cannot be 0'}});
 })
@@ -208,13 +243,121 @@ test('PATCH /appointments/0/status - 400 Malformed request', async({request}) =>
 test('PATCH /appointments/:id/status with { status: bogus} - 400 Invalid status value', async({request}) => {
   const intake = await createIntake(request);
   const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup'})
-  const res = await request.patch(`/api/appointments/${appointment.id}/status`, { data: { status: 'bogus'}});
+  const res = await request.patch(`/api/appointments/${appointment.id}/status`, {
+    data: { status: 'bogus'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(400);
   expect(await res.json()).toEqual({ error: 'Validation failed', fields: { status: 'Invalid status value'}});
 })
 
 test('PATCH /appointments/99999999999999999999/status - 404 Appointment not found', async({request}) => {
-  const res = await request.patch(`/api/appointments/99999999999999999999/status`, { data: { status: 'no_show'}});
+  const res = await request.patch(`/api/appointments/99999999999999999999/status`, {
+    data: { status: 'no_show'},
+    headers: { Authorization: `Bearer ${doctorToken}`}
+  });
   expect(res.status()).toBe(404);
   expect(await res.json()).toEqual({ error: 'Appointment not found'});
 })
+
+/**
+ * No auth token - 401
+ * 'doctor' role - 200/201
+ * 'front_desk' - 200/201
+ * Note: no 403, all roles are allowed
+ */
+test.describe('role checks', () => {
+
+  test(`get appointments 401 - no auth header`, async ({ request }) => {
+    const res = await request.get<{ appointments: Visit[] }>('/api/appointments');
+    expect(res.status()).toBe(401);
+    const json = await res.json();
+    expect(json).toEqual({ error: 'Unauthorized' });
+  });
+
+  test(`get appointments 200 - with "doctor" role`, async ({ request }) => {
+    const res = await request.get<{ appointments: Visit[] }>('/api/appointments', { headers: { Authorization: `Bearer ${doctorToken}` } });
+    expect(res.status()).toBe(200);
+    const json = await res.json();
+    expect(json.appointments.length).toBeGreaterThanOrEqual(27)
+  });
+
+  test(`get appointments 200 - with "front_desk" role`, async ({ request }) => {
+    const res = await request.get<{ appointments: Visit[] }>('/api/appointments', { headers: { Authorization: `Bearer ${deskToken}` } });
+    expect(res.status()).toBe(200);
+    const json = await res.json();
+    expect(json.appointments.length).toBeGreaterThanOrEqual(27)
+  });
+
+  test(`post appointment 401 - no auth header`, async ({ request }) => {
+    const patient = await createIntake(request);
+    const res = await request.post<Visit>('/api/appointments',
+      {
+        data: { patientId: patient.patientId, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' }
+      },
+    );
+    expect(res.status()).toBe(401);
+    expect(await res.json()).toEqual({ error: 'Unauthorized' });
+  });
+
+  test(`post appointment 201 - with "doctor" role`, async ({ request }) => {
+    const patient = await createIntake(request);
+    const res = await request.post<Visit>('/api/appointments',
+      {
+        headers: { Authorization: `Bearer ${doctorToken}` },
+        data: { patientId: patient.patientId, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' }
+      },
+    );
+    expect(res.status()).toBe(201);
+  });
+
+  test(`post appointment 201 - with "front_desk" role`, async ({ request }) => {
+    const patient = await createIntake(request);
+    const res = await request.post<Visit>('/api/appointments',
+      {
+        headers: { Authorization: `Bearer ${deskToken}` },
+        data: { patientId: patient.patientId, scheduledAt: '2031-01-15T10:00', reason: 'Checkup' }
+      },
+    );
+    expect(res.status()).toBe(201);
+  });
+
+  test(`patch appointment 401  - no auth header`, async ({ request }) => {
+    const intake = await createIntake(request);
+    const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup' });
+    expect(appointment.status).toBe('scheduled');
+    const res = await request.patch<Visit>(`/api/appointments/${appointment.id}/status`,
+      {
+        data: { status: 'cancelled' }
+      },
+    );
+    expect(res.status()).toBe(401);
+    expect(await res.json()).toEqual({ error: 'Unauthorized' });
+  });
+
+  test(`patch appointment 200 - with "doctor" role`, async ({ request }) => {
+    const intake = await createIntake(request);
+    const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup' });
+    expect(appointment.status).toBe('scheduled');
+    const res = await request.patch<Visit>(`/api/appointments/${appointment.id}/status`,
+      {
+        headers: { Authorization: `Bearer ${doctorToken}` },
+        data: { status: 'cancelled' }
+      },
+    );
+    expect(res.status()).toBe(200);
+  });
+
+  test(`patch appointment 200 - with "front_desk" role`, async ({ request }) => {
+    const intake = await createIntake(request);
+    const appointment = await createAppointment(request, { patientId: intake.patientId, scheduledAt: '2031-01-10T12:20', reason: 'Checkup' });
+    expect(appointment.status).toBe('scheduled');
+    const res = await request.patch<Visit>(`/api/appointments/${appointment.id}/status`,
+      {
+        headers: { Authorization: `Bearer ${deskToken}` },
+        data: { status: 'cancelled' }
+      },
+    );
+    expect(res.status()).toBe(200);
+  });
+});
