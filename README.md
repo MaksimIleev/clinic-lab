@@ -11,15 +11,15 @@ It is a portfolio and learning project, built in the open. The roadmap below say
 
 ## What it does
 
-**Staff app** (`#/patients`, `#/book`, `#/results`)
+**Staff app** (`#/patients`, `#/book`, `#/results`): staff log in first. With the seeded data: `doctor1@example.com` / `test-password1` (fake).
 - **Patients:** list and search, with appointment counts; loading, error and empty states.
 - **Book appointment:** typed form; the API's validation errors show under each field.
-- **Lab results:** staff log in first, then pick a patient and see results with pending values counted. With the seeded data: `doctor1@example.com` / `test-password1` (fake).
+- **Lab results:** pick a patient and see results with pending values counted.
 
 **Patient page** (`#/intake`)
-- **Patient intake:** a 12-field form a new patient fills in before the first visit. It has its own layout, without the staff navigation; staff open it from "Patient intake form ↗".
+- **Patient intake:** a 12-field form a new patient fills in before the first visit. It needs no login and has its own layout, without the staff navigation; staff open it from "Patient intake form ↗".
 
-**API** (`/api`): patients, appointments (create, list, change status), lab results, intake, login, and three role-protected routes. See [Security status](#security-status) for which routes check a role today.
+**API** (`/api`): patients, appointments (create, list, change status), lab results, intake, login, and two role-specific routes. See [Security status](#security-status) for which routes check a role today.
 
 | Staff app: patients | Patient page: intake |
 |---|---|
@@ -125,26 +125,26 @@ Written down plainly so nobody has to guess. All data is fake, but the app is bu
 - `requireRole` checks the session token and the user's role: no session gives 401, wrong role gives 403. It protects these routes, each with API tests:
   - `GET /api/admin/visits` (doctor)
   - `GET /api/front-desk/schedule` (front desk)
-  - `GET /api/patients/:id`, `GET /api/patients/:id/appointments` and `GET /api/patients/:id/lab-results` (doctor, front desk). There is no 403 test for these, because both existing roles are allowed.
+  - `GET /api/patients`, `GET /api/patients/:id`, `GET /api/patients/:id/appointments` and `GET /api/patients/:id/lab-results` (doctor, front desk). There is no 403 test for these, because both existing roles are allowed.
+- The whole staff app sits behind one login check in `client/src/App.tsx`, so a new staff screen is behind it too. That only hides screens: the API's 401 protects the data.
 - Every write route validates its input and answers 400 with per-field errors; every SQL query uses placeholders.
 - `.env` is git-ignored and was never committed; CI uses the fake values from `.env.example`.
 
 **Not enforced yet**
-- The patient list and search (`GET /api/patients`) and the appointment routes (`GET` and `POST /api/appointments`, `PATCH /api/appointments/:id/status`) do not check a session or role.
-- Only the Lab results screen asks for a login. The staff/patient split is a UI layout only, and hiding a screen protects nothing on its own: the API's 401 does.
+- The appointment routes (`GET` and `POST /api/appointments`, `PATCH /api/appointments/:id/status`) do not check a session or role.
 - The client keeps the token in memory, so a page refresh logs the user out. There is no logout button, and the client does not return to the login form when a session is no longer valid.
 - Sessions live in server memory and are lost on restart.
 
 **Planned**
-- Login in front of the whole staff app; the role decides which app a user sees.
-- `requireRole` on the remaining patient-data routes, deny by default, with a 401 / 403 / 200 test for each.
+- The role decides which app a user sees.
+- `requireRole` on the appointment routes, deny by default, with a 401 / 403 / 200 test for each.
 - A `patient` role, and intake through a one-time link that expires instead of an open page.
 - A read-only database user as the only account any AI feature gets.
 
 ## What's next
 
-- [x] Login screen for Lab results: the client sends the session token
-- [ ] Role checks on every patient-data route, and the login in front of the whole staff app (see above)
+- [x] Login in front of the whole staff app: the client sends the session token
+- [ ] Role checks on every patient-data route; the appointment routes are left (see above)
 - [ ] Staff view of submitted intakes
 - [x] Playwright fixtures for page objects (`tests/e2e/fixtures.ts`); next: move every spec onto them, then fixtures for seeded data and a logged-in session
 - [ ] Shared request and response types between API and client, so a server change breaks the client build

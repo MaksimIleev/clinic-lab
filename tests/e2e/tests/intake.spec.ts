@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures';
+import { STAFF } from '../helpers/auth';
 import type { IntakeData } from '../pages/IntakePage';
 
 const complete: IntakeData = {
@@ -23,13 +24,14 @@ test('submitting an empty form lists the five required fields', async ({ intakeP
   }
 });
 
-test('a complete intake registers the patient, who is then searchable', async ({ intakePage: intake, patientsPage: patients }) => {
+test('a complete intake registers the patient, who is then searchable', async ({ intakePage: intake, patientsPage: patients, loginPage }) => {
   await intake.goto();
   await intake.fill(complete);
   await intake.submit();
   await expect(intake.success).toContainText('registered');
 
   await patients.goto();
+  await loginPage.login(STAFF.doctor.email, STAFF.doctor.password);
   await patients.search("D'Arcy 李");
   await expect(patients.rows).toHaveCount(1);
 });

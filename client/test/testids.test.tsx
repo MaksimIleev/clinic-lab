@@ -27,8 +27,8 @@ test('every input, select, textarea, button and anchor has a data-testid', () =>
 
 test('no data-testid appears twice, within a view or across the app', () => {
   for (const C of [App, PatientsView, BookingView, IntakeView, LabResultsView, Login]) expect(duplicates(idsIn(html(C)))).toEqual([]);
-  // App already contains the patients view, so combine App + booking + intake.
-  expect(duplicates([App, BookingView, IntakeView, LabResultsView, Login].flatMap((C) => idsIn(html(C))))).toEqual([]);
+  // Logged out, App already contains the login form, so combine App with every other view.
+  expect(duplicates([App, PatientsView, BookingView, IntakeView, LabResultsView].flatMap((C) => idsIn(html(C))))).toEqual([]);
 });
 
 test('the intake form has at least 12 fields', () => {
