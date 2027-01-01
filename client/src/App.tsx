@@ -58,9 +58,15 @@ export function App() {
         {/* Opens the patient-facing form in a new tab, the page staff would send to a new patient */}
         <a href="#/intake" target="_blank" rel="noreferrer" data-testid="nav-intake">Patient intake form ↗</a>
       </nav>
-      {route === 'patients' && <PatientsView />}
-      {route === 'book' && <BookingView />}
-      {route === 'results' && (loggedIn ? <LabResultsView /> : <LoginView onLogin={()=> setLoggedIn(true)}/>)}
+      {loggedIn? (
+       <>
+        {route === 'patients' && <PatientsView />}
+        {route === 'book' && <BookingView />}
+        {route === 'results' && <LabResultsView />}
+       </>
+      ) : (
+        <LoginView onLogin={()=> setLoggedIn(true)} />
+      )}
     </main>
   );
 }

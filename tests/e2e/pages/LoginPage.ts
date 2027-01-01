@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-// The login form shows on the Lab results screen until someone logs in.
+// The login form shows on every staff screen until someone logs in.
 export class LoginPage {
   readonly email: Locator;
   readonly password: Locator;

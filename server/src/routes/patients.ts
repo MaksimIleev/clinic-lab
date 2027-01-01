@@ -9,10 +9,16 @@ export type AppointmentsResponse = { appointments: Visit[] } | { error: string }
 // Makes %, _ and \ in user input match literally inside a LIKE pattern.
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-// GET /api/patients?q= → 200 { patients: PatientListItem[] }; q is a case-insensitive substring of first name, last name or email.
 export function patientsRouter(pool: Pool): Router {
   const router = Router();
-  router.get('/patients', async (req, res: Response<PatientListResponse>) => {
+  /**
+   * GET /api/patients?q= -> 200 { patients: PatientListItem[] }
+   * - q is a case-insensitive substring of first name, last name or email.
+   * - requires 'doctor' or 'front_desk' role
+   * 401 for invalid auth token
+   * Note: no 403, both roles are allowed
+   */
+  router.get('/patients', requireRole(pool, ['doctor', 'front_desk']), async (req: Request, res: Response<PatientListResponse>) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const like = `%${escapeLike(q)}%`;
     const [rows] = await pool.query<RowDataPacket[]>(
